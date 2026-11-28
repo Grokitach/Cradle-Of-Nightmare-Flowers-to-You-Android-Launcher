@@ -1,4 +1,4 @@
-# CoN Android Port
+# Crade of Nightmare (CoN): Flowers to You Android Port
 
 Unofficial Android launcher for **Cradle of Nightmare: Flowers to You**
 (PC, RPG Maker VX Ace), running natively on the open-source
@@ -91,3 +91,4 @@ git and must never be published.
   [`THIRD_PARTY.md`](THIRD_PARTY.md); full texts are shown in the app
   (side menu → About & licenses).
 - *Cradle of Nightmare: Flowers to You* belongs to its authors. Buy the game.
+- Claude AI (Opus 5.5): this entire project was vibe coded.

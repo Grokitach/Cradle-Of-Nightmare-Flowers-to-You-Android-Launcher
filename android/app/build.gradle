@@ -1,0 +1,112 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Optional release signing for the public build: create keystore.properties
+// next to this project's settings.gradle with storeFile/storePassword/
+// keyAlias/keyPassword (see port-tools/README.md). Without it, builds are
+// signed with the local debug key.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    // Java package stays com.mkxpz: the native engine looks up
+    // com/mkxpz/MainActivity through JNI.
+    namespace 'com.mkxpz'
+    compileSdk 37
+
+    defaultConfig {
+        minSdk 21
+        targetSdk 33
+    }
+
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            release {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    flavorDimensions = ['dist']
+    productFlavors {
+        // Private build: the game is bundled (assets/game.zip) and patched.
+        personal {
+            dimension 'dist'
+            applicationId "com.cradleofnightmare.flowerstoyou"
+            // Bump versionCode whenever the bundled game changes: the app
+            // re-extracts assets/game.zip when it sees a new versionCode.
+            versionCode 3
+            versionName "3.0.0-android3"
+            buildConfigField 'boolean', 'BUNDLED_GAME', 'true'
+            resValue 'string', 'app_name', 'Cradle of Nightmare'
+        }
+        // Redistributable build: contains no game files. Players import
+        // their own copy; compatibility fixes are applied at runtime.
+        "public" {
+            dimension 'dist'
+            applicationId "io.github.conport.launcher"
+            // Bump when assets/port changes (the app re-copies it on update).
+            versionCode 2
+            versionName "1.0.0"
+            buildConfigField 'boolean', 'BUNDLED_GAME', 'false'
+            resValue 'string', 'app_name', 'CoN Android Port'
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+        resValues true
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig keystorePropsFile.exists() ? signingConfigs.release : signingConfigs.debug
+        }
+
+        debug {
+            debuggable true
+            jniDebuggable true
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+
+    androidResources {
+        // Large assets are streamed/copied out of the APK on first launch.
+        noCompress += ['zip', 'sf2']
+    }
+
+    sourceSets {
+        main {
+            // Native libraries produced by build.sh (Meson, run in WSL) land here.
+            jniLibs.srcDirs = ['src/main/jniLibs']
+        }
+        // FluidSynth (MIDI) is only needed when MIDI is played live.
+        "public" {
+            jniLibs.srcDirs = ['src/public/jniLibs']
+        }
+    }
+}
+
+base {
+    archivesName = "CradleOfNightmare"
+}
+
+dependencies {
+    // Scalable dp units used by the on-screen gamepad layout.
+    implementation 'com.intuit.sdp:sdp-android:1.1.0'
+}
+
+// The native libraries are built separately in WSL with build.sh and staged
+// into src/main/jniLibs, so Gradle does not run build.sh itself.

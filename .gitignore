@@ -1,0 +1,25 @@
+# Build outputs / caches
+.build/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+
+# Signing secrets
+android/keystore.properties
+*.jks
+*.keystore
+
+# Native binaries (rebuilt by scripts/)
+android/app/src/main/jniLibs/
+android/app/src/public/jniLibs/
+
+# Soundfont (fetched by scripts/fetch-soundfont.sh)
+android/app/src/public/assets/port/GeneralUser-GS.sf2
+
+# NEVER publish game data: private bundled build only
+android/app/src/personal/assets/
+*.rvdata2
+game.zip

@@ -1,0 +1,46 @@
+diff --git a/android/build.sh b/android/build.sh
+index 4871baa..443c79a 100755
+--- a/android/build.sh
++++ b/android/build.sh
+@@ -92,7 +92,11 @@ for ABI in $ABIS; do
+     mkdir -p "$DEST"
+     cp -f "$BUILD/libmkxp-z.so" "$DEST/"
+     for lib in "${LIBS[@]}"; do
+-        cp -f "$DEPS_DIR/build-$ABI/lib/$lib" "$DEST/"
++        if [[ -f "$DEPS_DIR/build-$ABI/lib/$lib" ]]; then
++            cp -f "$DEPS_DIR/build-$ABI/lib/$lib" "$DEST/"
++        else
++            echo "Warning: $lib not built for $ABI, skipping" >&2
++        fi
+     done
+ 
+     # The NDK's shared C++ runtime. libmkxp-z.so is linked against it (see its
+diff --git a/android/deps/Makefile b/android/deps/Makefile
+index ff36c8c..270f60d 100644
+--- a/android/deps/Makefile
++++ b/android/deps/Makefile
+@@ -14,6 +14,7 @@
+ # is 21 (Android 5.0).
+ 
+ NDK := $(or $(ANDROID_NDK_HOME),$(ANDROID_NDK))
++export ANDROID_NDK_ROOT := $(NDK)
+ ifeq ($(NDK),)
+ $(error "Set ANDROID_NDK_HOME (or ANDROID_NDK) to your Android NDK directory")
+ endif
+@@ -142,11 +143,16 @@ ifeq ($(shell test $(API) -lt 26; echo $$?),0)
+ 	CONFIGURE_ARGS += ac_cv_header_pwd_h=no ac_cv_header_langinfo_h=no
+ endif
+ 
++# Build-machine Ruby 3.1 used to run Ruby's install scripts (Ubuntu's
++# system Ruby 2.7 breaks rbinstall). Override: make HOST_RUBY=/path/to/ruby
++HOST_RUBY ?= ruby
++
+ # Ruby configure arguments
+ RUBY_CONFIGURE_ARGS := \
+ 	--enable-shared \
+ 	--disable-install-doc \
+ 	--disable-rubygems \
++	--with-baseruby=$(HOST_RUBY) \
+ 	--with-static-linked-ext \
+ 	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle \
+ 	--without-gmp

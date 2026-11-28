@@ -1,0 +1,3 @@
+[submodule "engine/mkxp-z"]
+	path = engine/mkxp-z
+	url = https://codeberg.org/warmwinter/mkxp-z.git

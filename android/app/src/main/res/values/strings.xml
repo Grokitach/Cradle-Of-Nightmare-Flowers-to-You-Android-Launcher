@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name is defined per product flavor in app/build.gradle -->
+
+    <!-- Slide-out launcher menu -->
+    <string name="load_archive">Change game folder</string>
+    <string name="about_licenses">About &amp; licenses</string>
+    <string name="import_saves">Import save data</string>
+    <string name="export_saves">Export save data</string>
+    <string name="show_fps">Show FPS counter</string>
+    <string name="show_touch_controls">On-screen controls</string>
+    <string name="move_label">Controller movement: %1$s</string>
+    <string name="move_both">D-pad + left stick</string>
+    <string name="move_dpad">D-pad only</string>
+    <string name="move_stick">Left stick only</string>
+</resources>

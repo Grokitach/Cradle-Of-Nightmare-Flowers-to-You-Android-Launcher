@@ -1,4 +1,6 @@
-![CONFTYLogo](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg)
+<p align="center">
+  <img src="ttps://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg" />
+</p>
 
 # Cradle of Nightmare: FTY – Android port
 

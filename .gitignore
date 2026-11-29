@@ -20,6 +20,6 @@ android/app/src/public/jniLibs/
 android/app/src/public/assets/port/GeneralUser-GS.sf2
 
 # NEVER publish game data: private bundled build only
-android/app/src/personal/assets/
+android/app/src/personal/
 *.rvdata2
 game.zip

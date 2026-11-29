@@ -20,7 +20,7 @@ export HOST_RUBY="${HOST_RUBY:-$ROOT/.build/hostruby/bin/ruby}"
 [[ -x "$HOST_RUBY" ]] || { echo "Host Ruby 3.1 not found at $HOST_RUBY: run scripts/build-host-ruby.sh first"; exit 1; }
 [[ -f "$ENGINE/meson.build" ]] || git -C "$ROOT" submodule update --init engine/mkxp-z
 
-# Apply our Android build fixes to the engine checkout (idempotent).
+# Apply our engine changes to the submodule checkout (idempotent).
 if git -C "$ENGINE" apply --check "$ROOT/patches/mkxp-z-android-build.patch" 2>/dev/null; then
     git -C "$ENGINE" apply "$ROOT/patches/mkxp-z-android-build.patch"
 fi

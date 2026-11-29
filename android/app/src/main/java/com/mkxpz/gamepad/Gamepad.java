@@ -53,9 +53,21 @@ public class Gamepad
     private GamepadButton gpadBtnZ;
     private GamepadButton gpadBtnL;
     private GamepadButton gpadBtnR;
+    private GamepadButton gpadBtnL2;
+    private GamepadButton gpadBtnR2;
     private GamepadButton gpadBtnCTRL;
     private GamepadButton gpadBtnALT;
     private GamepadButton gpadBtnSHIFT;
+    private GamepadDPad gpadDPad;
+    private boolean mJoystick = false;
+
+    /** Shows the on-screen D-pad as an analog-style joystick. */
+    public void setJoystick(boolean joystick)
+    {
+        mJoystick = joystick;
+        if (gpadDPad != null)
+            gpadDPad.setJoystick(joystick);
+    }
 
     public void init(GamepadConfig gpadConfig, boolean invisible)
     {
@@ -76,7 +88,8 @@ public class Gamepad
         }
 
         // Setup D-Pad and buttons
-        GamepadDPad gpadDPad = layout.findViewById(R.id.dpad);
+        gpadDPad = layout.findViewById(R.id.dpad);
+        gpadDPad.setJoystick(mJoystick);
         gpadBtnA = layout.findViewById(R.id.button_A);
         gpadBtnB = layout.findViewById(R.id.button_B);
         gpadBtnC = layout.findViewById(R.id.button_C);
@@ -85,6 +98,8 @@ public class Gamepad
         gpadBtnZ = layout.findViewById(R.id.button_Z);
         gpadBtnL = layout.findViewById(R.id.button_L);
         gpadBtnR = layout.findViewById(R.id.button_R);
+        gpadBtnL2 = layout.findViewById(R.id.button_L2);
+        gpadBtnR2 = layout.findViewById(R.id.button_R2);
         gpadBtnCTRL = layout.findViewById(R.id.button_CTRL);
         gpadBtnALT = layout.findViewById(R.id.button_ALT);
         gpadBtnSHIFT = layout.findViewById(R.id.button_SHIFT);
@@ -167,6 +182,11 @@ public class Gamepad
         setGamepadButtonKey(gpadBtnZ, mGamepadConfig.keycodeZ);
         setGamepadButtonKey(gpadBtnL, mGamepadConfig.keycodeL);
         setGamepadButtonKey(gpadBtnR, mGamepadConfig.keycodeR);
+        setGamepadButtonKey(gpadBtnL2, mGamepadConfig.keycodeL2);
+        setGamepadButtonKey(gpadBtnR2, mGamepadConfig.keycodeR2);
+        // Quick-skill buttons: show the trigger name rather than "F7"/"F8".
+        gpadBtnL2.setForegroundText("L2");
+        gpadBtnR2.setForegroundText("R2");
         setGamepadButtonKey(gpadBtnCTRL, mGamepadConfig.keycodeCTRL);
         setGamepadButtonKey(gpadBtnALT, mGamepadConfig.keycodeALT);
         setGamepadButtonKey(gpadBtnSHIFT, mGamepadConfig.keycodeSHIFT);

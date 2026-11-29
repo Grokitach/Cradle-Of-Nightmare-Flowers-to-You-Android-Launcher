@@ -309,7 +309,10 @@ public class MainActivity extends SDLActivity
         c.put("smoothScaling", 1);
         // Compatibility fixes, applied around the game's unmodified scripts.
         c.put("preloadScript", new org.json.JSONArray().put(new File(portDir(), "preload.rb").getAbsolutePath()));
-        c.put("postloadScript", new org.json.JSONArray().put(new File(portDir(), "postload.rb").getAbsolutePath()));
+        c.put("postloadScript", new org.json.JSONArray()
+            .put(new File(portDir(), "postload.rb").getAbsolutePath())
+            .put(new File(portDir(), "quickskills.rb").getAbsolutePath())
+            .put(new File(portDir(), "textscale.rb").getAbsolutePath()));
         // Live MIDI playback through FluidSynth.
         c.put("midiSoundFont", soundFontFile().getAbsolutePath());
         c.put("midiChorus", true);
@@ -522,6 +525,12 @@ public class MainActivity extends SDLActivity
         mGamepad.setEnabled(mTouchControlsEnabled);
         mMoveInput = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
             .getInt(PREFS_MOVE_INPUT, MOVE_BOTH);
+        // On-screen movement control follows the controller setting:
+        // D-pad only -> D-pad, otherwise (stick or both) -> joystick.
+        mGamepad.setJoystick(mMoveInput != MOVE_DPAD);
+        mCrtShader = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .getInt(PREFS_CRT_SHADER, 0);
+        applyCrtShader();
 
         // Setup FPS textview (a high-visibility overlay in the top-left corner).
         tvFps = new TextView(this);
@@ -560,6 +569,13 @@ public class MainActivity extends SDLActivity
         mSideMenu.setOnTouchControlsToggleListener(this::setTouchControlsEnabled);
         mSideMenu.setMoveInput(mMoveInput);
         mSideMenu.setOnMoveInputChangeListener(this::setMoveInput);
+        mSideMenu.setCrtShader(mCrtShader);
+        mSideMenu.setOnCrtShaderChangeListener(this::setCrtShader);
+        mTextScale = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .getInt(PREFS_TEXT_SCALE, 100);
+        writeTextScale();
+        mSideMenu.setTextScale(mTextScale);
+        mSideMenu.setOnTextScaleChangeListener(this::setTextScale);
         if (!BuildConfig.BUNDLED_GAME) {
             mSideMenu.setOnLoadArchiveListener(this::pickGameFolder);
             mSideMenu.setOnAboutListener(this::showAbout);
@@ -780,6 +796,27 @@ public class MainActivity extends SDLActivity
         // Physical controller D-pad buttons go through the movement setting.
         boolean controllerKey = isFromController(evt.getDevice())
             || (evt.getSource() & android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD;
+        // Controller triggers as buttons (L2/R2) -> quick-skill keys F7/F8.
+        if (controllerKey && (evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L2
+                              || evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R2)) {
+            int t = evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L2 ? 0 : 1;
+            if (evt.getAction() == KeyEvent.ACTION_DOWN)
+                mTrigKey[t] = true;
+            else if (evt.getAction() == KeyEvent.ACTION_UP)
+                mTrigKey[t] = false;
+            applyTriggers();
+            return true;
+        }
+
+        // Controller Y -> CTRL (text skip and battle speed-up in the game).
+        if (controllerKey && evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_Y) {
+            if (evt.getAction() == KeyEvent.ACTION_DOWN && evt.getRepeatCount() == 0)
+                SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_CTRL_LEFT);
+            else if (evt.getAction() == KeyEvent.ACTION_UP)
+                SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_CTRL_LEFT);
+            return true;
+        }
+
         if (controllerKey && dirIndex(evt.getKeyCode()) >= 0) {
             int dir = dirIndex(evt.getKeyCode());
             if (evt.getAction() == KeyEvent.ACTION_DOWN)
@@ -799,6 +836,56 @@ public class MainActivity extends SDLActivity
     // ---------------------------------------------------------------------
     // Movement from physical controllers (D-pad and/or left stick)
     // ---------------------------------------------------------------------
+
+    // CRT filter (engine post-process, see shader/crt.frag in the engine)
+    private static final String PREFS_CRT_SHADER = "crt_shader";
+    private int mCrtShader = 0;
+    private static native void nativeSetCrtShader(int mode);
+
+    private void applyCrtShader()
+    {
+        try {
+            nativeSetCrtShader(mCrtShader);
+        } catch (UnsatisfiedLinkError e) {
+            Log.w("mkxp-z", "CRT filter unavailable: " + e);
+        }
+    }
+
+    // Text size (public build, read live by assets/port/textscale.rb)
+    private static final String PREFS_TEXT_SCALE = "text_scale";
+    private int mTextScale = 100;
+
+    private void writeTextScale()
+    {
+        try {
+            File f = new File(new File(GAME_PATH).getParentFile(), "text_scale.txt");
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+            out.write(String.valueOf(mTextScale).getBytes());
+            out.close();
+        } catch (Exception e) {
+            Log.w("mkxp-z", "Could not write text scale: " + e);
+        }
+    }
+
+    private void setTextScale(int percent)
+    {
+        mTextScale = percent;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putInt(PREFS_TEXT_SCALE, percent)
+            .apply();
+        writeTextScale();
+    }
+
+    private void setCrtShader(int mode)
+    {
+        mCrtShader = mode;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putInt(PREFS_CRT_SHADER, mode)
+            .apply();
+        applyCrtShader();
+    }
 
     static final int MOVE_BOTH = 0;   // D-pad + left stick (default)
     static final int MOVE_DPAD = 1;   // D-pad only
@@ -856,8 +943,31 @@ public class MainActivity extends SDLActivity
         }
     }
 
+    // L2/R2 -> F7/F8 (quick skills, see assets/port/quickskills.rb)
+    private static final int[] TRIGGER_KEYS = { KeyEvent.KEYCODE_F7, KeyEvent.KEYCODE_F8 };
+    private final boolean[] mTrigKey = new boolean[2];   // triggers reported as buttons
+    private final boolean[] mTrigAxis = new boolean[2];  // triggers reported as axes
+    private final boolean[] mTrigDown = new boolean[2];  // what the engine currently sees
+
+    private void applyTriggers()
+    {
+        for (int i = 0; i < 2; i++) {
+            boolean want = mTrigKey[i] || mTrigAxis[i];
+            if (want != mTrigDown[i]) {
+                mTrigDown[i] = want;
+                if (want)
+                    SDLActivity.onNativeKeyDown(TRIGGER_KEYS[i]);
+                else
+                    SDLActivity.onNativeKeyUp(TRIGGER_KEYS[i]);
+            }
+        }
+    }
+
     private void releaseDirections()
     {
+        java.util.Arrays.fill(mTrigKey, false);
+        java.util.Arrays.fill(mTrigAxis, false);
+        applyTriggers();
         java.util.Arrays.fill(mHatDir, false);
         java.util.Arrays.fill(mKeyDir, false);
         java.util.Arrays.fill(mStickDir, false);
@@ -871,6 +981,7 @@ public class MainActivity extends SDLActivity
             .edit()
             .putInt(PREFS_MOVE_INPUT, mode)
             .apply();
+        mGamepad.setJoystick(mode != MOVE_DPAD);
         releaseDirections();
     }
 
@@ -897,6 +1008,15 @@ public class MainActivity extends SDLActivity
                 java.util.Arrays.fill(mStickDir, false);
 
             applyDirections();
+
+            // Analog triggers (with hysteresis) -> quick-skill keys F7/F8.
+            float lt = Math.max(evt.getAxisValue(MotionEvent.AXIS_LTRIGGER),
+                                evt.getAxisValue(MotionEvent.AXIS_BRAKE));
+            float rt = Math.max(evt.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+                                evt.getAxisValue(MotionEvent.AXIS_GAS));
+            mTrigAxis[0] = mTrigAxis[0] ? lt > 0.3f : lt > 0.6f;
+            mTrigAxis[1] = mTrigAxis[1] ? rt > 0.3f : rt > 0.6f;
+            applyTriggers();
             return true;
         }
         return super.dispatchGenericMotionEvent(evt);

@@ -66,6 +66,73 @@ public class SideMenu
     private int mMoveInput = 0;
     private OnMoveInputChangeListener mOnMoveInputChangeListener = mode -> {};
 
+    public interface OnCrtShaderChangeListener
+    {
+        /** 0 = none, 1 = NES Mini, 2 = Potato warm, 3 = Hyllian, 4 = Royale xm29plus */
+        void onCrtShaderChange(int mode);
+    }
+
+    private static final String[] CRT_LABELS = {
+        "None", "NES Mini", "Potato warm", "Hyllian", "Royale xm29plus"
+    };
+    private TextView mCrtLabel;
+    private android.widget.SeekBar mCrtSeek;
+    private int mCrtShader = 0;
+    private OnCrtShaderChangeListener mOnCrtShaderChangeListener = mode -> {};
+
+    public void setOnCrtShaderChangeListener(OnCrtShaderChangeListener listener)
+    {
+        mOnCrtShaderChangeListener = listener;
+    }
+
+    public void setCrtShader(int mode)
+    {
+        mCrtShader = (mode >= 0 && mode < CRT_LABELS.length) ? mode : 0;
+        if (mCrtSeek != null && mCrtSeek.getProgress() != mCrtShader)
+            mCrtSeek.setProgress(mCrtShader);
+        updateCrtLabel();
+    }
+
+    private void updateCrtLabel()
+    {
+        if (mCrtLabel != null)
+            mCrtLabel.setText("CRT filter: " + CRT_LABELS[mCrtShader]);
+    }
+
+    public interface OnTextScaleChangeListener
+    {
+        void onTextScaleChange(int percent);
+    }
+
+    private static final int[] TEXT_SCALES = { 100, 110, 120 };
+    private TextView mTextLabel;
+    private android.widget.SeekBar mTextSeek;
+    private int mTextScale = 100;
+    private OnTextScaleChangeListener mOnTextScaleChangeListener = percent -> {};
+
+    public void setOnTextScaleChangeListener(OnTextScaleChangeListener listener)
+    {
+        mOnTextScaleChangeListener = listener;
+    }
+
+    public void setTextScale(int percent)
+    {
+        int idx = 0;
+        for (int i = 0; i < TEXT_SCALES.length; i++)
+            if (TEXT_SCALES[i] == percent)
+                idx = i;
+        mTextScale = TEXT_SCALES[idx];
+        if (mTextSeek != null && mTextSeek.getProgress() != idx)
+            mTextSeek.setProgress(idx);
+        updateTextLabel();
+    }
+
+    private void updateTextLabel()
+    {
+        if (mTextLabel != null)
+            mTextLabel.setText("Text size: " + mTextScale + " %");
+    }
+
     private Button mAboutButton;
     private Runnable mOnAboutListener = () -> {};
 
@@ -300,6 +367,60 @@ public class SideMenu
         });
         mContent.addView(mMoveInputButton);
         setMoveInput(mMoveInput);
+
+        // CRT filter: 5-position slider (None ... Royale xm29plus).
+        mCrtLabel = new TextView(mContext);
+        mCrtLabel.setTextColor(Color.WHITE);
+        mCrtLabel.setTextSize(14f);
+        mCrtLabel.setPadding(0, dp(24), 0, 0);
+        mContent.addView(mCrtLabel);
+        mCrtSeek = new android.widget.SeekBar(mContext);
+        mCrtSeek.setMax(CRT_LABELS.length - 1);
+        mCrtSeek.setPadding(dp(8), dp(12), dp(8), dp(12));
+        mCrtSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser)
+            {
+                mCrtShader = progress;
+                updateCrtLabel();
+                if (fromUser)
+                    mOnCrtShaderChangeListener.onCrtShaderChange(progress);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+        });
+        mContent.addView(mCrtSeek, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        setCrtShader(mCrtShader);
+
+        // Text size: 100 / 110 / 120 % (public build, see port/textscale.rb).
+        mTextLabel = new TextView(mContext);
+        mTextLabel.setTextColor(Color.WHITE);
+        mTextLabel.setTextSize(14f);
+        mTextLabel.setPadding(0, dp(16), 0, 0);
+        mContent.addView(mTextLabel);
+        mTextSeek = new android.widget.SeekBar(mContext);
+        mTextSeek.setMax(TEXT_SCALES.length - 1);
+        mTextSeek.setPadding(dp(8), dp(12), dp(8), dp(12));
+        mTextSeek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser)
+            {
+                mTextScale = TEXT_SCALES[progress];
+                updateTextLabel();
+                if (fromUser)
+                    mOnTextScaleChangeListener.onTextScaleChange(mTextScale);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+        });
+        mContent.addView(mTextSeek, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (com.mkxpz.BuildConfig.BUNDLED_GAME) {
+            mTextLabel.setVisibility(View.GONE);
+            mTextSeek.setVisibility(View.GONE);
+        }
+        setTextScale(mTextScale);
 
         mTouchControlsToggle = new Switch(mContext);
         mTouchControlsToggle.setText(R.string.show_touch_controls);

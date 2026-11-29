@@ -5,7 +5,7 @@ in the app under *About & licenses*).
 
 | Component | Version / source | License |
 |---|---|---|
-| mkxp-z (Android fork) | codeberg.org/warmwinter/mkxp-z @ `17a5ec6` | GPL-2.0 |
+| mkxp-z (Android fork) | codeberg.org/warmwinter/mkxp-z @ `17a5ec6` + `patches/` | GPL-2.0 |
 | Ruby | 3.1.3, github.com/mkxp-z/ruby | Ruby License / BSD-2-Clause |
 | SDL2 | 2.28.1, github.com/mkxp-z/SDL | zlib |
 | SDL2_image, SDL2_sound | github.com/mkxp-z forks | zlib |

@@ -1,4 +1,4 @@
-CoN Android Port 1.0.0
+Cradle of Nightmare: FTY - Android port 1.3.1
 Unofficial launcher that runs your own copy of
 "Cradle of Nightmare: Flowers to You" (PC, RPG Maker VX Ace) on Android.
 

@@ -1,32 +1,46 @@
-# Crade of Nightmare (CoN): Flowers to You Android Port
+# Cradle of Nightmare: FTY – Android port
 
-Unofficial Android launcher for **Cradle of Nightmare: Flowers to You**
+Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 (PC, RPG Maker VX Ace), running natively on the open-source
-[mkxp-z](https://github.com/mkxp-z/mkxp-z) engine instead of Windows
-emulation.
+[mkxp-z](https://github.com/mkxp-z/mkxp-z) engine. Entirely vibe-coded by Opus 5.5 under strict supervison.
 
+> [!IMPORTANT]
 > **The game is not included.** You need your own copy of the PC game
 > (English version). This project is not affiliated with the game's authors.
 
+> [!NOTE]
+> *Cradle of Nightmare: Flowers to You* belongs to its authors. [Buy the game on Steam](https://store.steampowered.com/app/3469850/%E5%99%A9%E6%A2%A6%E6%91%87%E7%AF%AE%E7%8C%AE%E8%8A%B1%E4%BA%8E%E4%BD%A0/)
+
+
 ## Features
 
-- Native ARM64 engine (mkxp-z + Ruby 3.1 + OpenGL ES), 60 FPS on handhelds
+- Native ARM64 engine (mkxp-z + Ruby 3.1 + OpenGL ES), 60 FPS on handhelds and phones, unlike the 10-20 FPS when using the Steam version through FEX.
 - Your **unmodified** game files: every fix is applied at runtime
   (`preload.rb` / `postload.rb`), nothing in the game is patched
   - Windows API calls (Steam, window management, F12 hook) are stubbed out
   - English is started directly (the EN/CN picker is skipped)
   - RGSS3 behaviour differences fixed (e.g. 0-height bitmaps)
+- **Quick Skills** (`quickskills.rb`): assign a skill to L2 / R2 in the Skills
+  menu, then cast it on the map with the trigger — controller triggers and
+  on-screen L2 / R2 buttons
+- **Text size** 100 / 110 / 120 % (`textscale.rb`): dialogue is re-flowed and
+  word-wrapped to the message box so larger text is never cut off
 - Sharper picture: 2× hi-res rendering + integer scaling
-- Fix for overlapping text on Qualcomm Adreno GPUs
+- Optional CRT filters (side menu slider): None, NES Mini, Potato warm,
+  Hyllian, Royale xm29plus — single-pass shaders written for this port,
+  inspired by the libretro presets of the same names
 - Live MIDI music through FluidSynth with the GeneralUser GS soundfont
-- Physical controllers (D-pad and/or left stick, configurable) and
-  on-screen controls that can be turned off (AYN Thor, Retroid, …)
-- Import of your PC saves, save import/export
+- Physical controllers (D-pad and/or left stick) and a
+  minimal on-screen pad,  which can be turned off, showing only the buttons the game uses
+  (Z, X, Shift, Ctrl, Q/W, L2/R2) alongside a virtual D-pad or joystick
+- Import of your PC saves.
+- Export of your Android saves.
 
 ## Install (players)
 
 1. Download `CoN-Android-Port-<version>.apk` from the
-   [Releases](../../releases) page and install it.
+   [Releases](../../releases) page and install it
+   (it appears as **Cradle of Nightmare: FTY**).
 2. Copy the game's `CRADLE OF NIGHTMARE` folder (or just `en_us`) from your
    PC to the device, e.g. into `Download`.
 3. Launch the app → **Select folder** → pick that folder → **Allow**.
@@ -38,7 +52,10 @@ Alternative: copy `en_us` over USB to
 
 **Side menu** (swipe from the left screen edge): change game folder,
 import/export saves, controller movement (D-pad + stick / D-pad / stick),
-on-screen controls on/off, FPS counter, about & licenses.
+CRT filter, text size, on-screen controls on/off, FPS counter, about & licenses.
+
+**Quick Skills**: open the Skills menu, open a skill list, highlight a skill,
+press **L2** or **R2** (press again to clear). On the map, the same trigger casts it.
 
 ## Build (developers)
 
@@ -63,6 +80,12 @@ cd android && ./gradlew assemblePublicRelease
 | `build-fluidsynth.sh` | cross-compiles FluidSynth 2.5.6 (MIDI) |
 | `fetch-soundfont.sh` | downloads GeneralUser GS from its official repository |
 
+`patches/mkxp-z-android-build.patch` contains our engine changes: build
+fixes (OpenSSL NDK root, host Ruby, optional libraries) and a fix for a crash
+after ~9 minutes of play (per-frame JNI activity lookup in
+`src/eventthread.cpp`) and the CRT filter pass (`shader/crt.frag`, final blit
+in `src/display/graphics.cpp`).
+
 Release signing: create `android/keystore.properties` (`storeFile`,
 `storePassword`, `keyAlias`, `keyPassword`); without it the APK is signed
 with the local debug key.
@@ -74,7 +97,7 @@ android/                 Gradle project (launcher, runtime fixes, licenses)
   app/src/main/          SDL activity, game import, controls, side menu
   app/src/public/        redistributable flavor: port scripts, FluidSynth, icon
 engine/mkxp-z/           engine (git submodule, codeberg.org/warmwinter/mkxp-z)
-patches/                 our changes to the engine's Android build
+patches/                 our changes to the engine
 scripts/                 build scripts
 ```
 
@@ -90,5 +113,3 @@ git and must never be published.
 - FluidSynth, OpenAL Soft, SDL2, Ruby and the other components listed in
   [`THIRD_PARTY.md`](THIRD_PARTY.md); full texts are shown in the app
   (side menu → About & licenses).
-- *Cradle of Nightmare: Flowers to You* belongs to its authors. Buy the game.
-- Claude AI (Opus 5.5): this entire project was vibe coded.

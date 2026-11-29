@@ -24,6 +24,9 @@ public class GamepadConfig
     public final Integer keycodeZ = KeyEvent.KEYCODE_D;
     public final Integer keycodeL = KeyEvent.KEYCODE_Q;
     public final Integer keycodeR = KeyEvent.KEYCODE_W;
+    // Quick-skill triggers: the game never uses F7/F8 (see quickskills.rb)
+    public final Integer keycodeL2 = KeyEvent.KEYCODE_F7;
+    public final Integer keycodeR2 = KeyEvent.KEYCODE_F8;
     public final Integer keycodeCTRL = KeyEvent.KEYCODE_CTRL_LEFT;
     public final Integer keycodeALT = KeyEvent.KEYCODE_ALT_LEFT;
     public final Integer keycodeSHIFT = KeyEvent.KEYCODE_SHIFT_LEFT;

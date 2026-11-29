@@ -44,3 +44,411 @@ index ff36c8c..270f60d 100644
  	--with-static-linked-ext \
  	--with-out-ext=readline,dbm,gdbm,win32,win32ole,fiddle \
  	--without-gmp
+diff --git a/shader/crt.frag b/shader/crt.frag
+new file mode 100755
+index 0000000..7f286a2
+--- /dev/null
++++ b/shader/crt.frag
+@@ -0,0 +1,151 @@
++/* CRT filters for the final screen blit (CoN Android port, GPL-2.0).
++ *
++ * Original single-pass implementations written for this port, in the
++ * spirit of well-known libretro presets (not ports of their code):
++ *   1  NES Mini        - alternating bright / dim half-lines
++ *   2  Potato warm     - soft scanlines, 2-px phosphor mask, warm tint
++ *   3  Hyllian         - sharp Catmull-Rom horizontal filter, beam-width
++ *                        scanlines, green/magenta aperture grille
++ *   4  Royale xm29plus - flat screen, gaussian beams, slot mask and
++ *                        halation
++ *
++ * v_texCoord spans the game image (0..1); sourceSize is the game
++ * resolution in game pixels, gl_FragCoord addresses output pixels. */
++
++uniform sampler2D texture;
++uniform vec2 sourceSize;
++uniform vec2 outputSize;
++uniform float mode;
++
++varying vec2 v_texCoord;
++
++const float PI = 3.14159265;
++
++vec3 tex(vec2 px)
++{
++	return texture2D(texture, px / sourceSize).rgb;
++}
++
++vec3 lin(vec3 c)
++{
++	return c * c * (c * 0.3 + 0.7); /* ~gamma 2.3, cheap and exact at 0/1 */
++}
++
++vec3 srgb(vec3 c)
++{
++	return pow(clamp(c, 0.0, 1.0), vec3(1.0 / 2.2));
++}
++
++/* Linear-light horizontal sample of one source line, sharpened bilinear. */
++vec3 hlinear(float x, float rowc, float sharp)
++{
++	float x0 = floor(x - 0.5) + 0.5;
++	float f = clamp((x - x0 - 0.5) * sharp + 0.5, 0.0, 1.0);
++	return mix(lin(tex(vec2(x0, rowc))), lin(tex(vec2(x0 + 1.0, rowc))), f);
++}
++
++/* Linear-light horizontal Catmull-Rom with anti-ringing clamp. */
++vec3 hcubic(float x, float rowc)
++{
++	float x1 = floor(x - 0.5) + 0.5;
++	float t = x - x1;
++	vec3 a = lin(tex(vec2(x1 - 1.0, rowc)));
++	vec3 b = lin(tex(vec2(x1, rowc)));
++	vec3 c = lin(tex(vec2(x1 + 1.0, rowc)));
++	vec3 d = lin(tex(vec2(x1 + 2.0, rowc)));
++	float t2 = t * t;
++	float t3 = t2 * t;
++	vec4 w = vec4(-0.5 * t3 + t2 - 0.5 * t,
++	               1.5 * t3 - 2.5 * t2 + 1.0,
++	              -1.5 * t3 + 2.0 * t2 + 0.5 * t,
++	               0.5 * t3 - 0.5 * t2);
++	vec3 r = a * w.x + b * w.y + c * w.z + d * w.w;
++	return clamp(r, min(b, c), max(b, c));
++}
++
++/* Gaussian beam weight; brighter colours give wider beams. */
++vec3 beam(vec3 c, float d, float minw, float maxw)
++{
++	vec3 wid = mix(vec3(minw), vec3(maxw), sqrt(clamp(c, 0.0, 1.0)));
++	vec3 x = vec3(d) / wid;
++	return exp(-2.0 * x * x);
++}
++
++vec3 nesMini(vec2 p)
++{
++	vec3 c = tex(floor(p) + 0.5);
++	vec3 hi = (1.15 - 0.2 * c) * c;
++	vec3 lo = (0.85 + 0.1 * c) * c;
++	return mix(hi, lo, step(1.0, mod(p.y * 2.0, 2.0)));
++}
++
++vec3 potatoWarm(vec2 p)
++{
++	vec3 c = hlinear(p.x, floor(p.y) + 0.5, 2.5);
++	float scan = 0.5 + 0.5 * sin(PI * fract(p.y));
++	vec3 mask = mod(gl_FragCoord.x, 2.0) < 1.0 ? vec3(1.0, 0.82, 1.0)
++	                                           : vec3(0.82, 1.0, 0.82);
++	vec3 warm = vec3(1.08, 0.97, 0.82);
++	return srgb(c * scan * mask * warm * 1.55);
++}
++
++vec3 hyllian(vec2 p)
++{
++	float y0 = floor(p.y - 0.5) + 0.5;
++	float dy = p.y - y0;
++	vec3 c0 = hcubic(p.x, y0);
++	vec3 c1 = hcubic(p.x, y0 + 1.0);
++	vec3 col = c0 * beam(c0, dy, 0.40, 0.58) + c1 * beam(c1, 1.0 - dy, 0.40, 0.58);
++	vec3 mask = mod(gl_FragCoord.x, 2.0) < 1.0 ? vec3(1.0, 0.7, 1.0)
++	                                           : vec3(0.7, 1.0, 0.7);
++	return srgb(col * mask * 1.75);
++}
++
++vec3 royale(vec2 uv)
++{
++	vec2 p = uv * sourceSize;
++	float y0 = floor(p.y - 0.5) + 0.5;
++	float dy = p.y - y0;
++	vec3 c0 = hlinear(p.x, y0, 1.6);
++	vec3 c1 = hlinear(p.x, y0 + 1.0, 1.6);
++	vec3 col = c0 * beam(c0, dy, 0.32, 0.55) + c1 * beam(c1, 1.0 - dy, 0.32, 0.55);
++
++	/* Slot mask: RGB triads, alternate triads offset by half a slot. */
++	vec2 fc = gl_FragCoord.xy;
++	float triad = floor(fc.x / 3.0);
++	float sub = mod(fc.x, 3.0);
++	vec3 mask = vec3(0.3);
++	if (sub < 1.0)
++		mask.r = 1.0;
++	else if (sub < 2.0)
++		mask.g = 1.0;
++	else
++		mask.b = 1.0;
++	if (mod(fc.y + mod(triad, 2.0) * 2.0, 4.0) < 1.0)
++		mask *= 0.55;
++	col *= mask * 2.6;
++
++	/* Halation: a little of the blurred image glows through the mask. */
++	vec3 glow = lin(tex(p + vec2(-1.5, -1.0))) + lin(tex(p + vec2(1.5, -1.0)))
++	          + lin(tex(p + vec2(-1.5, 1.0))) + lin(tex(p + vec2(1.5, 1.0)));
++	col += glow * 0.035;
++
++	return srgb(col);
++}
++
++void main()
++{
++	vec2 p = v_texCoord * sourceSize;
++	vec3 col;
++
++	if (mode < 1.5)
++		col = nesMini(p);
++	else if (mode < 2.5)
++		col = potatoWarm(p);
++	else if (mode < 3.5)
++		col = hyllian(p);
++	else
++		col = royale(v_texCoord);
++
++	gl_FragColor = vec4(col, 1.0);
++}
+diff --git a/shader/meson.build b/shader/meson.build
+index cd140ec..c39e88f 100644
+--- a/shader/meson.build
++++ b/shader/meson.build
+@@ -17,6 +17,7 @@ embedded_shaders = [
+     'flashMap.frag',
+     'bicubic.frag',
+     'lanczos3.frag',
++    'crt.frag',
+     'minimal.vert',
+     'simple.vert',
+     'simpleColor.vert',
+diff --git a/src/display/gl/shader.cpp b/src/display/gl/shader.cpp
+index 4cd35b5..7581f77 100644
+--- a/src/display/gl/shader.cpp
++++ b/src/display/gl/shader.cpp
+@@ -48,6 +48,7 @@
+ #include "flashMap.frag.xxd"
+ #include "bicubic.frag.xxd"
+ #include "lanczos3.frag.xxd"
++#include "crt.frag.xxd"
+ #ifdef MKXPZ_SSL
+ #include "xbrz.frag.xxd"
+ #endif
+@@ -966,6 +967,24 @@ void BicubicShader::setSharpness(int sharpness)
+ 	gl.Uniform2f(u_bc, 1.f - sharpness * 0.01f, sharpness * 0.005f);
+ }
+ 
++CrtShader::CrtShader()
++{
++	INIT_SHADER(simple, crt, CrtShader);
++
++	ShaderBase::init();
++
++	GET_U(sourceSize);
++	GET_U(outputSize);
++	GET_U(mode);
++}
++
++void CrtShader::setParams(int mode, const Vec2 &sourceSize, const Vec2 &outputSize)
++{
++	gl.Uniform1f(u_mode, (float)mode);
++	gl.Uniform2f(u_sourceSize, sourceSize.x, sourceSize.y);
++	gl.Uniform2f(u_outputSize, outputSize.x, outputSize.y);
++}
++
+ Lanczos3Shader::Lanczos3Shader() : SimpleShader(ShaderNoConstructTag())
+ {
+ 	INIT_SHADER(simple, lanczos3, Lanczos3Shader);
+diff --git a/src/display/gl/shader.h b/src/display/gl/shader.h
+index adc6f12..81e94f7 100644
+--- a/src/display/gl/shader.h
++++ b/src/display/gl/shader.h
+@@ -391,6 +391,18 @@ protected:
+ 	GLint u_sourceSize;
+ };
+ 
++/* CRT filters for the final screen blit (shader/crt.frag) */
++class CrtShader : public ShaderBase
++{
++public:
++	CrtShader();
++
++	void setParams(int mode, const Vec2 &sourceSize, const Vec2 &outputSize);
++
++private:
++	GLint u_sourceSize, u_outputSize, u_mode;
++};
++
+ class BicubicShader : public Lanczos3Shader
+ {
+ public:
+@@ -477,6 +489,7 @@ struct ShaderSet
+ 	KglShadowShaderV kglShadowV;
+ 	BicubicShader bicubic;
+ 	Lanczos3Shader lanczos3;
++	CrtShader crt;
+ #ifdef MKXPZ_SSL
+ 	XbrzShader xbrz;
+ #endif
+diff --git a/src/display/graphics.cpp b/src/display/graphics.cpp
+index 7ca41c4..55b90d7 100644
+--- a/src/display/graphics.cpp
++++ b/src/display/graphics.cpp
+@@ -64,6 +64,19 @@
+ #include <time.h>
+ #include <cmath>
+ #include <climits>
++#include <atomic>
++
++/* CRT filter selected in the Android side menu (0 = off). */
++static std::atomic<int> crtShaderMode(0);
++
++#ifdef __ANDROID__
++#include <jni.h>
++extern "C" JNIEXPORT void JNICALL
++Java_com_mkxpz_MainActivity_nativeSetCrtShader(JNIEnv *, jclass, jint mode)
++{
++    crtShaderMode.store((int)mode);
++}
++#endif
+ 
+ 
+ #define DEF_SCREEN_W (rgssVer == 1 ? 640 : 544)
+@@ -1042,8 +1055,50 @@ struct GraphicsPrivate {
+                               !forceNearestNeighbor && GLMeta::smoothScalingMethod(scaleIsSpecial) == Bilinear);
+     }
+     
++    /* Final blit through the CRT shader, straight to the window. */
++    bool drawCrtScreen() {
++        int mode = crtShaderMode.load();
++        if (mode <= 0)
++            return false;
++
++        TEXFBO &src = screen.getPP().frontBuffer();
++        TEX::ID tex = src.selfHires ? src.selfHires->tex : src.tex;
++        int tw = src.selfHires ? src.selfHires->width : src.width;
++        int th = src.selfHires ? src.selfHires->height : src.height;
++
++        FBO::bind(FBO::ID(0));
++        glState.viewport.pushSet(IntRect(0, 0, winSize.x, winSize.y));
++        FBO::clear();
++
++        CrtShader &shader = shState->shaders().crt;
++        shader.bind();
++        shader.applyViewportProj();
++        shader.setTranslation(Vec2i());
++        shader.setTexSize(Vec2i(tw, th));
++        shader.setParams(mode, Vec2((float)scRes.x, (float)scRes.y),
++                         Vec2((float)scSize.x, (float)scSize.y));
++
++        TEX::bind(tex);
++        TEX::setSmooth(true);
++        glState.blend.pushSet(false);
++        Quad &quad = shState->gpQuad();
++        quad.setTexPosRect(IntRect(0, 0, tw, th),
++                           IntRect(scOffset.x, scSize.y + scOffset.y, scSize.x, -scSize.y));
++        quad.draw();
++        glState.blend.pop();
++        TEX::setSmooth(false);
++        glState.viewport.pop();
++
++        swapGLBuffer();
++        updateAvgFPS();
++        return true;
++    }
++
+     void redrawScreen() {
+         screen.composite();
++
++        if (drawCrtScreen())
++            return;
+         
+         // maybe unspaghetti this later
+         if (integerScaleStepApplicable() && !integerLastMileScaling)
+diff --git a/src/eventthread.cpp b/src/eventthread.cpp
+index fa4d25b..acac144 100644
+--- a/src/eventthread.cpp
++++ b/src/eventthread.cpp
+@@ -89,36 +89,77 @@ initALCFunctions(ALCdevice *alcDev)
+ #define HAVE_ALC_DEVICE_PAUSE alc.DevicePause
+ 
+ #ifdef __ANDROID__
++/* The Java activity class (com.mkxpz.MainActivity), resolved once and kept as
++ * a JNI global reference. Looking the activity up on every frame
++ * (SDL_AndroidGetActivity + GetObjectClass) eventually returned null after
++ * ~32k frames on some devices (AYN Thor, Android 13), which aborted the app
++ * with "JNI DETECTED ERROR: java_object == null in call to GetObjectClass". */
++static jclass androidActivityClass(JNIEnv *env)
++{
++    static SDL_SpinLock lock = 0;
++    static jclass cls = nullptr;
++
++    if (cls)
++        return cls;
++
++    SDL_AtomicLock(&lock);
++    if (!cls) {
++        jobject activity = (jobject)SDL_AndroidGetActivity();
++        if (activity) {
++            jclass local = env->GetObjectClass(activity);
++            if (local) {
++                cls = (jclass)env->NewGlobalRef(local);
++                env->DeleteLocalRef(local);
++            }
++            env->DeleteLocalRef(activity);
++        }
++        if (env->ExceptionCheck())
++            env->ExceptionClear();
++    }
++    SDL_AtomicUnlock(&lock);
++    return cls;
++}
++
+ /* Invokes a `static void` method on the Java activity class. The Java wrapper
+  * uses this to drive the FPS overlay (MainActivity.updateFPSText). */
+ static void androidCallStaticVoid(const char *name, const char *sig, jint arg)
+ {
+     JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
+-    jobject activity = (jobject)SDL_AndroidGetActivity();
+-    jclass cls = env->GetObjectClass(activity);
++    if (!env)
++        return;
++    jclass cls = androidActivityClass(env);
++    if (!cls)
++        return;
+ 
+     jmethodID mid = env->GetStaticMethodID(cls, name, sig);
+     if (mid)
+         env->CallStaticVoidMethod(cls, mid, arg);
+-
+-    env->DeleteLocalRef(cls);
+-    env->DeleteLocalRef(activity);
++    if (env->ExceptionCheck())
++        env->ExceptionClear();
+ }
+ 
+ /* Reads MainActivity.fpsOverlayEnabled so the FPS overlay streams updates only
+- * while the user's "show FPS" menu toggle is switched on. */
++ * while the user's "show FPS" menu toggle is switched on. Called every frame,
++ * so it only touches the cached class and a cached field ID. */
+ static bool androidFpsOverlayEnabled()
+ {
+     JNIEnv *env = (JNIEnv *)SDL_AndroidGetJNIEnv();
+-    jobject activity = (jobject)SDL_AndroidGetActivity();
+-    jclass cls = env->GetObjectClass(activity);
+-
+-    jfieldID fid = env->GetStaticFieldID(cls, "fpsOverlayEnabled", "Z");
+-    jboolean enabled = fid ? env->GetStaticBooleanField(cls, fid) : JNI_FALSE;
++    if (!env)
++        return false;
++    jclass cls = androidActivityClass(env);
++    if (!cls)
++        return false;
+ 
+-    env->DeleteLocalRef(cls);
+-    env->DeleteLocalRef(activity);
+-    return enabled == JNI_TRUE;
++    static jfieldID fid = nullptr;
++    if (!fid) {
++        fid = env->GetStaticFieldID(cls, "fpsOverlayEnabled", "Z");
++        if (env->ExceptionCheck()) {
++            env->ExceptionClear();
++            fid = nullptr;
++            return false;
++        }
++    }
++    return fid && env->GetStaticBooleanField(cls, fid) == JNI_TRUE;
+ }
+ #endif
+ 

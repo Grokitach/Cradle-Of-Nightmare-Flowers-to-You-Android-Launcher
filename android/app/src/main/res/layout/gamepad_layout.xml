@@ -29,7 +29,7 @@
     <RelativeLayout
         android:id="@+id/buttons_misc_left_layout"
         android:layout_width="@dimen/_42sdp"
-        android:layout_height="@dimen/_42sdp"
+        android:layout_height="@dimen/_88sdp"
         android:layout_marginStart="@dimen/_10sdp"
         android:layout_marginTop="@dimen/_25sdp"
         android:layout_marginEnd="@dimen/_10sdp"
@@ -39,7 +39,7 @@
             android:id="@+id/buttons_misc_left_row"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             tools:ignore="UselessParent"
         >
             <com.mkxpz.gamepad.GamepadButton
@@ -53,13 +53,24 @@
                 app:bgDrawable="@drawable/gamepad_button_circle"
                 tools:ignore="ImageContrastCheck"
             />
+            <com.mkxpz.gamepad.GamepadButton
+                android:id="@+id/button_L2"
+                android:layout_width="@dimen/_38sdp"
+                android:layout_height="@dimen/_38sdp"
+                android:layout_marginStart="@dimen/_2sdp"
+                android:layout_marginTop="@dimen/_6sdp"
+                android:layout_marginEnd="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
+                app:bgDrawable="@drawable/gamepad_button_circle"
+                tools:ignore="ImageContrastCheck"
+            />
         </LinearLayout>
     </RelativeLayout>
 
     <RelativeLayout
         android:id="@+id/buttons_misc_right_layout"
         android:layout_width="@dimen/_42sdp"
-        android:layout_height="@dimen/_42sdp"
+        android:layout_height="@dimen/_88sdp"
         android:layout_alignParentEnd="true"
         android:layout_marginStart="@dimen/_10sdp"
         android:layout_marginTop="@dimen/_25sdp"
@@ -70,7 +81,7 @@
             android:id="@+id/buttons_misc_right_row"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             tools:ignore="UselessParent"
         >
             <com.mkxpz.gamepad.GamepadButton
@@ -79,6 +90,17 @@
                 android:layout_height="@dimen/_38sdp"
                 android:layout_marginStart="@dimen/_2sdp"
                 android:layout_marginTop="@dimen/_2sdp"
+                android:layout_marginEnd="@dimen/_2sdp"
+                android:layout_marginBottom="@dimen/_2sdp"
+                app:bgDrawable="@drawable/gamepad_button_circle"
+                tools:ignore="ImageContrastCheck"
+            />
+            <com.mkxpz.gamepad.GamepadButton
+                android:id="@+id/button_R2"
+                android:layout_width="@dimen/_38sdp"
+                android:layout_height="@dimen/_38sdp"
+                android:layout_marginStart="@dimen/_2sdp"
+                android:layout_marginTop="@dimen/_6sdp"
                 android:layout_marginEnd="@dimen/_2sdp"
                 android:layout_marginBottom="@dimen/_2sdp"
                 app:bgDrawable="@drawable/gamepad_button_circle"
@@ -108,6 +130,7 @@
         >
             <com.mkxpz.gamepad.GamepadButton
                 android:id="@+id/button_X"
+                android:visibility="gone"
                 android:layout_width="@dimen/_38sdp"
                 android:layout_height="@dimen/_38sdp"
                 android:layout_marginStart="@dimen/_2sdp"
@@ -119,6 +142,7 @@
             />
             <com.mkxpz.gamepad.GamepadButton
                 android:id="@+id/button_Y"
+                android:visibility="gone"
                 android:layout_width="@dimen/_38sdp"
                 android:layout_height="@dimen/_38sdp"
                 android:layout_marginStart="@dimen/_2sdp"
@@ -130,6 +154,7 @@
             />
             <com.mkxpz.gamepad.GamepadButton
                 android:id="@+id/button_Z"
+                android:visibility="gone"
                 android:layout_width="@dimen/_38sdp"
                 android:layout_height="@dimen/_38sdp"
                 android:layout_marginStart="@dimen/_2sdp"
@@ -172,6 +197,7 @@
             />
             <com.mkxpz.gamepad.GamepadButton
                 android:id="@+id/button_C"
+                android:visibility="gone"
                 android:layout_width="@dimen/_38sdp"
                 android:layout_height="@dimen/_38sdp"
                 android:layout_marginStart="@dimen/_2sdp"
@@ -217,6 +243,7 @@
             />
             <com.mkxpz.gamepad.GamepadButton
                 android:id="@+id/button_ALT"
+                android:visibility="gone"
                 android:layout_width="@dimen/_40sdp"
                 android:layout_height="@dimen/_20sdp"
                 android:layout_marginStart="@dimen/_4sdp"

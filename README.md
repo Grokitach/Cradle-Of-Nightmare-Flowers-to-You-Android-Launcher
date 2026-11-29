@@ -2,7 +2,7 @@
 
 Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 (PC, RPG Maker VX Ace), running natively on the open-source
-[mkxp-z](https://github.com/mkxp-z/mkxp-z) engine. Entirely vibe-coded by Opus 5.5 under strict supervison.
+[mkxp-z](https://github.com/mkxp-z/mkxp-z) engine. Entirely vibe-coded by Opus 5.5 under strict supervision.
 
 > [!IMPORTANT]
 > **The game is not included.** You need your own copy of the PC game

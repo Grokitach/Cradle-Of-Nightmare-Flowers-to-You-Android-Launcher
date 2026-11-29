@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="ttps://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg" />
+<img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg" alt="CONFTYLogo" />
 </p>
 
-# Cradle of Nightmare: FTY – Android port
+## Cradle of Nightmare: Flowers to You – Unofficial Android Native Port
 
 Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 (PC, RPG Maker VX Ace), running natively on the open-source

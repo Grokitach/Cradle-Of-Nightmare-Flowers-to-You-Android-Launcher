@@ -1,4 +1,4 @@
-Cradle of Nightmare: FTY - Android port 1.4.2
+Cradle of Nightmare: FTY - Android port 1.4.3
 Unofficial launcher that runs your own copy of
 "Cradle of Nightmare: Flowers to You" (PC, RPG Maker VX Ace) on Android.
 
@@ -39,3 +39,5 @@ MUSIC
 MIDI music is played with the GeneralUser GS 2.0.3 soundfont
 by S. Christian Collins - https://schristiancollins.com/generaluser.php
 (GeneralUser GS License v2.0). Many thanks to its author.
+Performance mode uses the smaller TimGM6mb soundfont by Tim Brechbill
+(GPL-2.0, via the Debian timgm6mb-soundfont package).

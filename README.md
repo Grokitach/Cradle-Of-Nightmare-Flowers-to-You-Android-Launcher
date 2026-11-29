@@ -39,8 +39,8 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 - **Text size** 100 / 110 / 120 % (`textscale.rb`): dialogue is re-flowed and
   word-wrapped to the message box so larger text is never cut off
 - Sharper picture: 2× hi-res rendering + integer scaling; an optional
-  **performance mode** (off by default, suggested on Mali GPUs) renders at 1× with frame skipping and
-  no MIDI reverb/chorus
+  **performance mode** (off by default, suggested on Mali GPUs) renders at 1× and less 
+  rich MIDI soundbank.
 - Optional CRT filters (side menu slider): None, NES Mini, Potato warm,
   Hyllian, Royale xm29plus — single-pass shaders written for this port,
   inspired by the libretro presets of the same names
@@ -126,6 +126,9 @@ git and must never be published.
 - **mkxp-z** — GPL-2.0 (this project is therefore GPL-2.0 as well, see `LICENSE`)
 - **MIDI soundfont: [GeneralUser GS](https://schristiancollins.com/generaluser.php)
   by S. Christian Collins** — GeneralUser GS License v2.0. Thank you!
+- **Performance-mode soundfont: TimGM6mb by Tim Brechbill** — GPL-2.0
+  (from the Debian timgm6mb-soundfont package)
 - FluidSynth, OpenAL Soft, SDL2, Ruby and the other components listed in
   [`THIRD_PARTY.md`](THIRD_PARTY.md); full texts are shown in the app
   (side menu → About & licenses).
+- *Cradle of Nightmare: Flowers to You* belongs to its authors. Buy the game.

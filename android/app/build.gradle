@@ -53,8 +53,8 @@ android {
             dimension 'dist'
             applicationId "io.github.conport.launcher"
             // Bump when assets/port changes (the app re-copies it on update).
-            versionCode 16
-            versionName "1.4.2"
+            versionCode 17
+            versionName "1.4.3"
             buildConfigField 'boolean', 'BUNDLED_GAME', 'false'
             resValue 'string', 'app_name', 'Cradle of Nightmare: FTY'
         }

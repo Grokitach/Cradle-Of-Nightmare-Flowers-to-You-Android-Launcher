@@ -22,5 +22,6 @@ in the app under *About & licenses*).
 | OpenSSL | 3.0.12 | Apache-2.0 |
 | LLVM libc++ | Android NDK r27c | Apache-2.0 WITH LLVM-exception |
 | **GeneralUser GS** soundfont | 2.0.3 by **S. Christian Collins**, schristiancollins.com/generaluser.php | GeneralUser GS License v2.0 |
+| **TimGM6mb** soundfont (performance mode) | 1.3 by **Tim Brechbill**, Debian package timgm6mb-soundfont | GPL-2.0 |
 
 Exact dependency tags are pinned in `engine/mkxp-z/android/deps/get_deps.sh`.

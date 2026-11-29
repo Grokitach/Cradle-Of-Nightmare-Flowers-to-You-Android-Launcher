@@ -176,6 +176,9 @@ public class MainActivity extends SDLActivity
     // MIDI soundbank: GeneralUser GS by S. Christian Collins
     // (https://schristiancollins.com/generaluser.php), GeneralUser GS License v2.0.
     private static final String SOUNDFONT = "GeneralUser-GS.sf2";
+    // Performance mode: TimGM6mb by Tim Brechbill (GPL-2.0), a small single-layer
+    // General MIDI bank that needs fewer synth voices than GeneralUser GS.
+    private static final String SOUNDFONT_LIGHT = "TimGM6mb.sf2";
     private boolean mImporting = false;
     private boolean mImportPromptShown = false;
 
@@ -284,6 +287,9 @@ public class MainActivity extends SDLActivity
 
     private File soundFontFile()
     {
+        File light = new File(portDir(), SOUNDFONT_LIGHT);
+        if (performanceMode() && light.isFile())
+            return light;
         return new File(portDir(), SOUNDFONT);
     }
 
@@ -310,8 +316,7 @@ public class MainActivity extends SDLActivity
         c.put("textureScalingFactor", hires);
         c.put("framebufferScalingFactor", hires);
         c.put("atlasScalingFactor", hires);
-        // Keep game speed when a frame takes too long to draw.
-        c.put("frameSkip", perf);
+        c.put("frameSkip", false);
         c.put("integerScalingActive", true);
         c.put("integerScalingLastMile", true);
         c.put("smoothScaling", 1);
@@ -325,9 +330,8 @@ public class MainActivity extends SDLActivity
             .put(new File(portDir(), "titlever.rb").getAbsolutePath()));
         // Live MIDI playback through FluidSynth.
         c.put("midiSoundFont", soundFontFile().getAbsolutePath());
-        // Reverb and chorus are the costly part of FluidSynth's rendering.
-        c.put("midiChorus", !perf);
-        c.put("midiReverb", !perf);
+        c.put("midiChorus", true);
+        c.put("midiReverb", true);
 
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(gameDir, "mkxp.json"))) {
             out.write(c.toString(2).getBytes(StandardCharsets.UTF_8));
@@ -1197,8 +1201,8 @@ public class MainActivity extends SDLActivity
     }
 
     // ---------------------------------------------------------------------
-    // Performance mode (public build): 1x rendering instead of 2x hi-res,
-    // no MIDI reverb/chorus, frame skipping. Off by default; recommended on Mali GPUs.
+    // Performance mode (public build): 1x rendering instead of 2x hi-res and
+    // the lighter TimGM6mb MIDI soundbank. Off by default; suggested on Mali GPUs.
     // Applied through mkxp.json, so it takes effect after a restart.
     // ---------------------------------------------------------------------
 

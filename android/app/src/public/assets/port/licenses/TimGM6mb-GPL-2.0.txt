@@ -1,0 +1,22 @@
+TimGM6mb General MIDI soundfont (used in performance mode)
+
+Copyright: 2004 Tim Brechbill <https://www.timbrechbill.com>
+           2010 David Bolton
+License: GNU General Public License version 2
+
+Source: Debian package timgm6mb-soundfont 1.3
+(https://deb.debian.org/debian/pool/main/t/timgm6mb-soundfont/), originally
+distributed with MuseScore. The author stated: "I created some of the samples
+myself and all others are either public domain or fall under the terms of
+the GNU General Public License."
+(https://musescore.org/en/node/1463#comment-9168)
+
+This soundfont is free software; you can redistribute it and/or modify it
+under the terms of the GNU General Public License version 2.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+The full text of the GNU General Public License version 2 is included in
+this app as mkxp-z-GPL-2.0.txt.

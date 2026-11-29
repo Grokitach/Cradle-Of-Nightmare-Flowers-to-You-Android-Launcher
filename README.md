@@ -1,11 +1,10 @@
 <p align="center">
-<img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg" alt="CONFTYLogo" />
+<img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg" alt="CONFTYLogo" width="650" />
 </p>
 
-![GitHub Release](https://img.shields.io/github/v/release/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher)
- ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher/total)
-
 ## Cradle of Nightmare: Flowers to You – Unofficial Android Native Port
+ ![GitHub Release](https://img.shields.io/github/v/release/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher)
+ ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher/total)
 
 Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 (PC, RPG Maker VX Ace), running natively on the open-source

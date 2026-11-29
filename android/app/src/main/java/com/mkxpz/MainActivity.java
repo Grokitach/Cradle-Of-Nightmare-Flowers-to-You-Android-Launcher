@@ -327,7 +327,8 @@ public class MainActivity extends SDLActivity
             .put(new File(portDir(), "quickskills.rb").getAbsolutePath())
             .put(new File(portDir(), "textscale.rb").getAbsolutePath())
             .put(new File(portDir(), "perf.rb").getAbsolutePath())
-            .put(new File(portDir(), "titlever.rb").getAbsolutePath()));
+            .put(new File(portDir(), "titlever.rb").getAbsolutePath())
+            .put(new File(portDir(), "mapedge.rb").getAbsolutePath()));
         // Live MIDI playback through FluidSynth.
         c.put("midiSoundFont", soundFontFile().getAbsolutePath());
         c.put("midiChorus", true);

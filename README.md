@@ -2,6 +2,9 @@
 <img src="https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg" alt="CONFTYLogo" />
 </p>
 
+![GitHub Release](https://img.shields.io/github/v/release/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher)
+ ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher/total)
+
 ## Cradle of Nightmare: Flowers to You – Unofficial Android Native Port
 
 Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
@@ -18,39 +21,36 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 
 ## Features
 
-- Native ARM64 engine (mkxp-z + Ruby 3.1 + OpenGL ES), 60 FPS on handhelds and phones, unlike the 10-20 FPS when using the Steam version through FEX.
-- Your **unmodified** game files: every fix is applied at runtime
-  (`preload.rb` / `postload.rb`), nothing in the game is patched
-  - Windows API calls (Steam, window management, F12 hook) are stubbed out
-  - English is started directly (the EN/CN picker is skipped)
-  - RGSS3 behaviour differences fixed (e.g. 0-height bitmaps)
-- **Quick Skills** (`quickskills.rb`): assign a skill to L2 / R2 in the Skills
-  menu, then cast it on the map with the trigger — controller triggers and
-  on-screen L2 / R2 buttons
-- **Soft reset**: hold the on-screen RESET button, or L1 + R1 on a controller,
-  for about a second; the app then sends F9, which the game itself uses to
-  return to the title screen
-- **Map performance fixes** (`perf.rb`): the game's variable HUD no longer
-  redraws a full-screen bitmap every frame while hidden, and the lighting
-  script skips needless copies and off-screen lights (about a third less
-  per-frame script time on a 100-event map)
-- Title screen (`titlever.rb`): the PC key hints baked into the title bar image
-  are covered and replaced by the port version
-- **Text size** 100 / 110 / 120 % (`textscale.rb`): dialogue is re-flowed and
-  word-wrapped to the message box so larger text is never cut off
-- Sharper picture: 2× hi-res rendering + integer scaling; an optional
+- **Android Native** ARM64 engine (mkxp-z + Ruby 3.1 + OpenGL ES), 60 FPS on handhelds and phones, unlike the 10-20 FPS when using the Steam version through FEX.
+- **Configurable text size to better fit small screens** (100 / 110 / 120 %) (`textscale.rb`): dialogue is re-flowed and
+  word-wrapped to the message box so larger text is never cut off.
+- **Sharper picture**: 2× hi-res rendering + integer scaling; with an optional
   **performance mode** (off by default, suggested on Mali GPUs) renders at 1× and less 
   rich MIDI soundbank.
-- Optional CRT filters (side menu slider): None, NES Mini, Potato warm,
+- **Physical controllers support** with the choice between D-pad and/or left stick to move the character.
+- **Configurable on-screen pad**, which can be turned off, showing only the buttons the game uses alongside a virtual D-pad or joystick, your choice.
+- **Performance fixes** (`perf.rb`): on maps, the game's variable HUD no
+  longer redraws a full-screen bitmap every frame while hidden, and the
+  lighting script skips needless copies and off-screen lights (about a third
+  less per-frame script time on a 100-event map). In battle, the sliding
+  HP/MP/TP gauges draw their slanted ends by rows instead of pixel by pixel
+  and skip unchanged frames, the battle log only redraws new lines (plain
+  text in one call instead of one per character), and repeated status window
+  refreshes within one frame are merged (worst battle frames ~270 → ~90 ms on an Android emulator running on PC).
+- **Map edges fix compared to JoiPlay** (`mapedge.rb`): the 667×487 screen is not a whole number of
+  tiles, so at a map's right/bottom edge (and on maps smaller than the
+  screen) the tilemap showed tiles repeated from the other side of the map;
+  that area is now black on non-looping maps.
+- **Quick Skills** (`quickskills.rb`): assign a skill to L2 / R2 in the Skill
+  menu, then cast it on the map with the trigger — controller triggers and
+  on-screen L2 / R2 buttons
+- **Soft reset**: hold for 1 second the on-screen RESET button, or L1 + R1 on a controller,
+   to return to the title screen.
+- **Optional CRT filters** (side menu slider): None, NES Mini, Potato warm,
   Hyllian, Royale xm29plus — single-pass shaders written for this port,
-  inspired by the libretro presets of the same names
-- Fix for overlapping text on Qualcomm Adreno GPUs
-- Live MIDI music through FluidSynth with the GeneralUser GS soundfont
-- Physical controllers (D-pad and/or left stick) and a
-  minimal on-screen pad,  which can be turned off, showing only the buttons the game uses
-  (Z, X, Shift, Ctrl, Q/W, L2/R2) alongside a virtual D-pad or joystick
-- Import of your PC saves.
-- Export of your Android saves.
+  inspired by the libretro presets of the same names.
+- Live MIDI music through FluidSynth with the rich GeneralUser GS soundfont.
+- **Saves Import/Export** between PC and Android.
 
 ## Install (players)
 

@@ -249,6 +249,10 @@ public class MainActivity extends SDLActivity
         // Start clean so files dropped from a newer version don't linger.
         GameImporter.deleteRecursively(dir);
         copyAssetDir("port", dir);
+        // Shown on the title screen by port/titlever.rb.
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, "VERSION_NAME"))) {
+            out.write(BuildConfig.VERSION_NAME.getBytes(StandardCharsets.UTF_8));
+        }
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(marker)) {
             out.write(version.getBytes(StandardCharsets.UTF_8));
         }
@@ -294,16 +298,20 @@ public class MainActivity extends SDLActivity
         c.put("fullscreen", true);
         c.put("fixedAspectRatio", true);
         c.put("vsync", true);
-        c.put("frameSkip", false);
         c.put("enableReset", false);
         c.put("pathCache", true);
         // Adreno drivers lose a glClear() before glTexSubImage2D (text overlap).
         c.put("subImageFix", true);
-        // Sharper picture: 2x rendering + integer scaling.
-        c.put("enableHires", true);
-        c.put("textureScalingFactor", 2.0);
-        c.put("framebufferScalingFactor", 2.0);
-        c.put("atlasScalingFactor", 2.0);
+        // Sharper picture: 2x rendering + integer scaling (performance mode:
+        // native 1x rendering, much less GPU fill rate and memory).
+        boolean perf = performanceMode();
+        double hires = perf ? 1.0 : 2.0;
+        c.put("enableHires", !perf);
+        c.put("textureScalingFactor", hires);
+        c.put("framebufferScalingFactor", hires);
+        c.put("atlasScalingFactor", hires);
+        // Keep game speed when a frame takes too long to draw.
+        c.put("frameSkip", perf);
         c.put("integerScalingActive", true);
         c.put("integerScalingLastMile", true);
         c.put("smoothScaling", 1);
@@ -312,11 +320,14 @@ public class MainActivity extends SDLActivity
         c.put("postloadScript", new org.json.JSONArray()
             .put(new File(portDir(), "postload.rb").getAbsolutePath())
             .put(new File(portDir(), "quickskills.rb").getAbsolutePath())
-            .put(new File(portDir(), "textscale.rb").getAbsolutePath()));
+            .put(new File(portDir(), "textscale.rb").getAbsolutePath())
+            .put(new File(portDir(), "perf.rb").getAbsolutePath())
+            .put(new File(portDir(), "titlever.rb").getAbsolutePath()));
         // Live MIDI playback through FluidSynth.
         c.put("midiSoundFont", soundFontFile().getAbsolutePath());
-        c.put("midiChorus", true);
-        c.put("midiReverb", true);
+        // Reverb and chorus are the costly part of FluidSynth's rendering.
+        c.put("midiChorus", !perf);
+        c.put("midiReverb", !perf);
 
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(gameDir, "mkxp.json"))) {
             out.write(c.toString(2).getBytes(StandardCharsets.UTF_8));
@@ -514,8 +525,16 @@ public class MainActivity extends SDLActivity
         mGamepadInvisible = (isAndroidTV() || isChromebook());
         GamepadConfig gpadConfig = new GamepadConfig();
         mGamepad.init(gpadConfig, mGamepadInvisible);
-        mGamepad.setOnKeyDownListener(SDLActivity::onNativeKeyDown);
-        mGamepad.setOnKeyUpListener(SDLActivity::onNativeKeyUp);
+        // The on-screen RESET button (F9) only fires after being held, see applyResetHold.
+        mGamepad.setOnKeyDownListener(key -> {
+            if (key == KeyEvent.KEYCODE_F9) { mResetPad = true; applyResetHold(); }
+            else SDLActivity.onNativeKeyDown(key);
+        });
+        mGamepad.setOnKeyUpListener(key -> {
+            if (key == KeyEvent.KEYCODE_F9) { mResetPad = false; applyResetHold(); }
+            else SDLActivity.onNativeKeyUp(key);
+        });
+        mGamepad.setPreferences(getSharedPreferences(PREFS_NAME, MODE_PRIVATE));
 
         if (mLayout != null) {
             mGamepad.attachTo(this, mLayout);
@@ -567,6 +586,11 @@ public class MainActivity extends SDLActivity
         mSideMenu.setOnFpsOverlayToggleListener(this::setFpsOverlayEnabled);
         mSideMenu.setTouchControlsEnabled(mTouchControlsEnabled);
         mSideMenu.setOnTouchControlsToggleListener(this::setTouchControlsEnabled);
+        mSideMenu.setOnEditLayoutListener(this::editPadLayout);
+        if (!BuildConfig.BUNDLED_GAME) {
+            mSideMenu.setPerformanceMode(performanceMode(), performanceInfo());
+            mSideMenu.setOnPerformanceModeListener(this::setPerformanceMode);
+        }
         mSideMenu.setMoveInput(mMoveInput);
         mSideMenu.setOnMoveInputChangeListener(this::setMoveInput);
         mSideMenu.setCrtShader(mCrtShader);
@@ -787,7 +811,7 @@ public class MainActivity extends SDLActivity
             evt.getKeyCode() != KeyEvent.KEYCODE_HEADSETHOOK
         ) {
             // Hide gamepad view on key events when visible
-            if (mTouchControlsEnabled && !mGamepadInvisible) {
+            if (mTouchControlsEnabled && !mGamepadInvisible && !mGamepad.isEditingLayout()) {
                 mGamepad.hideView();
                 mGamepadInvisible = true;
             }
@@ -807,6 +831,10 @@ public class MainActivity extends SDLActivity
             applyTriggers();
             return true;
         }
+
+        // L1 + R1 held together for a second -> F9 (soft reset). They still reach the game.
+        if (controllerKey)
+            trackShoulders(evt);
 
         // Controller Y -> CTRL (text skip and battle speed-up in the game).
         if (controllerKey && evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_Y) {
@@ -1033,7 +1061,7 @@ public class MainActivity extends SDLActivity
     @Override
     public boolean dispatchTouchEvent(MotionEvent evt)
     {
-        // Slide-out menu: a swipe right from the left screen edge opens it.
+        // Slide-out menu: a swipe left from the right screen edge opens it.
         handleEdgeSwipe(evt);
 
         // Show gamepad view on touch when hidden (but not while the menu is open).
@@ -1108,6 +1136,150 @@ public class MainActivity extends SDLActivity
 
         if (!enabled)
             tvFps.setVisibility(View.GONE);
+    }
+
+    /** Side menu "Edit on-screen layout": turns the pad on if needed. */
+    private void editPadLayout()
+    {
+        if (!mTouchControlsEnabled) {
+            setTouchControlsEnabled(true);
+            mSideMenu.setTouchControlsEnabled(true);
+        }
+        mGamepadInvisible = false;
+        mGamepad.startLayoutEdit(() ->
+            Toast.makeText(this, "On-screen layout saved", Toast.LENGTH_SHORT).show());
+    }
+
+    // ---------------------------------------------------------------------
+    // Soft reset: the game itself returns to the title screen on F9. Holding
+    // the on-screen RESET button or L1 + R1 for a second sends a short F9
+    // press, so a stray tap does not lose unsaved progress.
+    // ---------------------------------------------------------------------
+
+    private static final int RESET_HOLD_MS = 1000;
+    private final boolean[] mShoulder = new boolean[2];
+    private boolean mResetPad = false;
+    private boolean mResetShoulders = false;
+    private boolean mResetPending = false;
+    private final Runnable mResetFire = () -> {
+        mResetPending = false;
+        SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_F9);
+        mMainHandler.postDelayed(() -> SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_F9), 150);
+    };
+
+    private void applyResetHold()
+    {
+        boolean want = mResetPad || mResetShoulders;
+        if (want && !mResetPending) {
+            mResetPending = true;
+            mMainHandler.postDelayed(mResetFire, RESET_HOLD_MS);
+        } else if (!want && mResetPending) {
+            mResetPending = false;
+            mMainHandler.removeCallbacks(mResetFire);
+        }
+    }
+
+    private void trackShoulders(KeyEvent evt)
+    {
+        int i = evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L1 ? 0
+              : evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R1 ? 1 : -1;
+        if (i < 0)
+            return;
+        if (evt.getAction() == KeyEvent.ACTION_DOWN)
+            mShoulder[i] = true;
+        else if (evt.getAction() == KeyEvent.ACTION_UP)
+            mShoulder[i] = false;
+        boolean want = mShoulder[0] && mShoulder[1];
+        if (want != mResetShoulders) {
+            mResetShoulders = want;
+            applyResetHold();
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Performance mode (public build): 1x rendering instead of 2x hi-res,
+    // no MIDI reverb/chorus, frame skipping. Off by default; recommended on Mali GPUs.
+    // Applied through mkxp.json, so it takes effect after a restart.
+    // ---------------------------------------------------------------------
+
+    private static final String PREFS_PERF_MODE = "performance_mode";
+    private static final String PREFS_GPU = "gpu_renderer";
+
+    /** GL_RENDERER of this device, queried once with a throwaway context. */
+    private String gpuRenderer()
+    {
+        SharedPreferences prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        String cached = prefs.getString(PREFS_GPU, null);
+        if (cached != null)
+            return cached;
+        String renderer = "";
+        android.opengl.EGLDisplay dpy = android.opengl.EGL14.eglGetDisplay(android.opengl.EGL14.EGL_DEFAULT_DISPLAY);
+        try {
+            int[] ver = new int[2];
+            if (android.opengl.EGL14.eglInitialize(dpy, ver, 0, ver, 1)) {
+                int[] attrs = {
+                    android.opengl.EGL14.EGL_RENDERABLE_TYPE, android.opengl.EGL14.EGL_OPENGL_ES2_BIT,
+                    android.opengl.EGL14.EGL_SURFACE_TYPE, android.opengl.EGL14.EGL_PBUFFER_BIT,
+                    android.opengl.EGL14.EGL_NONE };
+                android.opengl.EGLConfig[] cfg = new android.opengl.EGLConfig[1];
+                int[] n = new int[1];
+                if (android.opengl.EGL14.eglChooseConfig(dpy, attrs, 0, cfg, 0, 1, n, 0) && n[0] > 0) {
+                    android.opengl.EGLContext ctx = android.opengl.EGL14.eglCreateContext(dpy, cfg[0],
+                        android.opengl.EGL14.EGL_NO_CONTEXT,
+                        new int[] { android.opengl.EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, android.opengl.EGL14.EGL_NONE }, 0);
+                    android.opengl.EGLSurface surf = android.opengl.EGL14.eglCreatePbufferSurface(dpy, cfg[0],
+                        new int[] { android.opengl.EGL14.EGL_WIDTH, 1, android.opengl.EGL14.EGL_HEIGHT, 1,
+                                    android.opengl.EGL14.EGL_NONE }, 0);
+                    if (android.opengl.EGL14.eglMakeCurrent(dpy, surf, surf, ctx)) {
+                        String r = android.opengl.GLES20.glGetString(android.opengl.GLES20.GL_RENDERER);
+                        renderer = r != null ? r : "";
+                    }
+                    // The display stays initialized: SDL uses the same one.
+                    android.opengl.EGL14.eglMakeCurrent(dpy, android.opengl.EGL14.EGL_NO_SURFACE,
+                        android.opengl.EGL14.EGL_NO_SURFACE, android.opengl.EGL14.EGL_NO_CONTEXT);
+                    android.opengl.EGL14.eglDestroySurface(dpy, surf);
+                    android.opengl.EGL14.eglDestroyContext(dpy, ctx);
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "GPU query failed: " + e);
+        }
+        prefs.edit().putString(PREFS_GPU, renderer).apply();
+        return renderer;
+    }
+
+    private boolean isMaliGpu()
+    {
+        return gpuRenderer().toLowerCase(Locale.ROOT).contains("mali");
+    }
+
+    private boolean performanceMode()
+    {
+        return getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .getBoolean(PREFS_PERF_MODE, false);
+    }
+
+    private String performanceInfo()
+    {
+        String gpu = gpuRenderer();
+        return "GPU: " + (gpu.isEmpty() ? "unknown" : gpu) +
+            (isMaliGpu() ? " (Mali: performance mode recommended)" : "") +
+            "\nLower resolution and lighter music effects. Applies after a restart.";
+    }
+
+    private void setPerformanceMode(boolean enabled)
+    {
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putBoolean(PREFS_PERF_MODE, enabled)
+            .commit();
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("Performance mode " + (enabled ? "on" : "off"))
+            .setMessage("The change applies when the game restarts.\n" +
+                "Restart now? Progress since your last save will be lost.")
+            .setPositiveButton("Restart now", (d, w) -> restartApp())
+            .setNegativeButton("Later", null)
+            .show();
     }
 
     private void setTouchControlsEnabled(boolean enabled)
@@ -1545,7 +1717,8 @@ public class MainActivity extends SDLActivity
         float slop = 24f * density;
 
         if (action == MotionEvent.ACTION_DOWN) {
-            if (!mSideMenu.isOpen() && evt.getX() < edgeWidth) {
+            if (!mSideMenu.isOpen() && !mGamepad.isEditingLayout()
+                    && evt.getX() > mLayout.getWidth() - edgeWidth) {
                 mEdgeTracking = true;
                 mEdgeStartRawX = evt.getRawX();
                 mSideMenu.revealHandle();
@@ -1554,7 +1727,7 @@ public class MainActivity extends SDLActivity
             }
         } else if (mEdgeTracking) {
             if (action == MotionEvent.ACTION_MOVE) {
-                if (evt.getRawX() - mEdgeStartRawX > slop) {
+                if (mEdgeStartRawX - evt.getRawX() > slop) {
                     mEdgeTracking = false;
                     mSideMenu.open();
                 }

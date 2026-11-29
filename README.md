@@ -1,3 +1,5 @@
+![CONFTYLogo](https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/3469850/header.jpg)
+
 # Cradle of Nightmare: FTY – Android port
 
 Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
@@ -23,12 +25,24 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 - **Quick Skills** (`quickskills.rb`): assign a skill to L2 / R2 in the Skills
   menu, then cast it on the map with the trigger — controller triggers and
   on-screen L2 / R2 buttons
+- **Soft reset**: hold the on-screen RESET button, or L1 + R1 on a controller,
+  for about a second; the app then sends F9, which the game itself uses to
+  return to the title screen
+- **Map performance fixes** (`perf.rb`): the game's variable HUD no longer
+  redraws a full-screen bitmap every frame while hidden, and the lighting
+  script skips needless copies and off-screen lights (about a third less
+  per-frame script time on a 100-event map)
+- Title screen (`titlever.rb`): the PC key hints baked into the title bar image
+  are covered and replaced by the port version
 - **Text size** 100 / 110 / 120 % (`textscale.rb`): dialogue is re-flowed and
   word-wrapped to the message box so larger text is never cut off
-- Sharper picture: 2× hi-res rendering + integer scaling
+- Sharper picture: 2× hi-res rendering + integer scaling; an optional
+  **performance mode** (off by default, suggested on Mali GPUs) renders at 1× with frame skipping and
+  no MIDI reverb/chorus
 - Optional CRT filters (side menu slider): None, NES Mini, Potato warm,
   Hyllian, Royale xm29plus — single-pass shaders written for this port,
   inspired by the libretro presets of the same names
+- Fix for overlapping text on Qualcomm Adreno GPUs
 - Live MIDI music through FluidSynth with the GeneralUser GS soundfont
 - Physical controllers (D-pad and/or left stick) and a
   minimal on-screen pad,  which can be turned off, showing only the buttons the game uses

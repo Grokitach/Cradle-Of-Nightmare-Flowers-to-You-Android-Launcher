@@ -18,11 +18,11 @@ import android.widget.TextView;
 import com.mkxpz.R;
 
 /**
- * A left-to-right slide-out menu drawn on top of the SDL surface.
+ * A right-to-left slide-out menu drawn on top of the SDL surface.
  *
  * <p>The menu is kept as a set of sibling views added to the activity's
  * content {@link RelativeLayout}, so it does not require restructuring the
- * SDL bootstrap. When closed it only occupies a thin grab handle at the left
+ * SDL bootstrap. When closed it only occupies a thin grab handle at the right
  * screen edge; the panel itself is translated off-screen and the scrim is
  * removed, letting touches pass through to the game below.</p>
  */
@@ -133,6 +133,37 @@ public class SideMenu
             mTextLabel.setText("Text size: " + mTextScale + " %");
     }
 
+    private Runnable mOnEditLayoutListener = () -> {};
+
+    public void setOnEditLayoutListener(Runnable listener)
+    {
+        mOnEditLayoutListener = listener;
+    }
+
+    public interface OnPerformanceModeListener
+    {
+        void onPerformanceModeToggle(boolean enabled);
+    }
+
+    private Switch mPerfToggle;
+    private TextView mPerfInfo;
+    private boolean mSettingPerf = false;
+    private OnPerformanceModeListener mOnPerformanceModeListener = enabled -> {};
+
+    public void setOnPerformanceModeListener(OnPerformanceModeListener listener)
+    {
+        mOnPerformanceModeListener = listener;
+    }
+
+    /** Sets the switch without notifying the listener. */
+    public void setPerformanceMode(boolean enabled, String info)
+    {
+        mSettingPerf = true;
+        mPerfToggle.setChecked(enabled);
+        mSettingPerf = false;
+        mPerfInfo.setText(info);
+    }
+
     private Button mAboutButton;
     private Runnable mOnAboutListener = () -> {};
 
@@ -183,7 +214,7 @@ public class SideMenu
     private boolean mDidDrag = false;
     private float mDragStartRawX = 0f;
     private float mDragStartOffset = 0f;
-    private float mOffset = 0f; // 0 == open, -panelWidth == closed
+    private float mOffset = 0f; // 0 == open, panelWidth == closed (off the right edge)
 
     private static final int HANDLE_REVEAL_DURATION_MS = 1500;
     private final Runnable mHideHandleRunnable = this::hideHandle;
@@ -199,7 +230,7 @@ public class SideMenu
         mTouchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
 
         build();
-        setOffset(-mPanelWidth);
+        setOffset(mPanelWidth);
     }
 
     public void setOnLoadArchiveListener(OnLoadArchiveListener listener)
@@ -268,7 +299,7 @@ public class SideMenu
 
         RelativeLayout.LayoutParams panelLp = new RelativeLayout.LayoutParams(
             mPanelWidth, ViewGroup.LayoutParams.MATCH_PARENT);
-        panelLp.addRule(RelativeLayout.ALIGN_PARENT_START);
+        panelLp.addRule(RelativeLayout.ALIGN_PARENT_END);
         mRoot.addView(mPanel, panelLp);
 
         // Items live in a scrollable column so they fit short landscape screens.
@@ -434,6 +465,43 @@ public class SideMenu
             mOnTouchControlsToggleListener.onTouchControlsToggle(isChecked));
         mContent.addView(mTouchControlsToggle);
 
+        // Move the on-screen buttons around (saved with the pad's SAVE button).
+        Button editLayout = new Button(mContext);
+        editLayout.setText("Edit on-screen layout");
+        editLayout.setAllCaps(false);
+        LinearLayout.LayoutParams editLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        editLp.setMargins(0, dp(12), 0, 0);
+        editLayout.setLayoutParams(editLp);
+        editLayout.setOnClickListener(v -> {
+            close();
+            mOnEditLayoutListener.run();
+        });
+        mContent.addView(editLayout);
+
+        // Performance mode: lighter engine settings for slower GPUs (Mali).
+        mPerfToggle = new Switch(mContext);
+        mPerfToggle.setText("Performance mode");
+        mPerfToggle.setTextColor(Color.WHITE);
+        LinearLayout.LayoutParams perfLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        perfLp.setMargins(0, dp(24), 0, 0);
+        mPerfToggle.setLayoutParams(perfLp);
+        mPerfToggle.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (!mSettingPerf)
+                mOnPerformanceModeListener.onPerformanceModeToggle(isChecked);
+        });
+        mContent.addView(mPerfToggle);
+        mPerfInfo = new TextView(mContext);
+        mPerfInfo.setTextColor(0xB0FFFFFF);
+        mPerfInfo.setTextSize(12f);
+        mPerfInfo.setPadding(0, dp(4), 0, 0);
+        mContent.addView(mPerfInfo);
+        if (com.mkxpz.BuildConfig.BUNDLED_GAME) {
+            mPerfToggle.setVisibility(View.GONE);
+            mPerfInfo.setVisibility(View.GONE);
+        }
+
         mFpsToggle = new Switch(mContext);
         mFpsToggle.setText(R.string.show_fps);
         mFpsToggle.setTextColor(Color.WHITE);
@@ -445,14 +513,14 @@ public class SideMenu
             mOnFpsOverlayToggleListener.onFpsOverlayToggle(isChecked));
         mContent.addView(mFpsToggle);
 
-        // Grab handle: a thin strip at the left edge. Kept mostly transparent
+        // Grab handle: a thin strip at the right edge. Kept mostly transparent
         // and only revealed transiently so it doesn't intrude on the game.
         mHandle = new View(mContext);
         mHandle.setBackground(makeHandleDrawable());
         mHandle.setClickable(true);
         RelativeLayout.LayoutParams handleLp = new RelativeLayout.LayoutParams(
             mHandleWidth, dp(96));
-        handleLp.addRule(RelativeLayout.ALIGN_PARENT_START);
+        handleLp.addRule(RelativeLayout.ALIGN_PARENT_END);
         handleLp.addRule(RelativeLayout.CENTER_VERTICAL);
         mRoot.addView(mHandle, handleLp);
         mHandle.setOnTouchListener(this::onHandleTouch);
@@ -469,7 +537,7 @@ public class SideMenu
     }
 
     /**
-     * Briefly reveals the grab handle (a hint at the left edge), then fades it
+     * Briefly reveals the grab handle (a hint at the right edge), then fades it
      * out again after {@link #HANDLE_REVEAL_DURATION_MS}.
      */
     public void revealHandle()
@@ -516,7 +584,7 @@ public class SideMenu
                     mDidDrag = true;
 
                 if (mDidDrag)
-                    setOffset(clamp(mDragStartOffset + dx, -mPanelWidth, 0f));
+                    setOffset(clamp(mDragStartOffset + dx, 0f, mPanelWidth));
                 return true;
             }
 
@@ -525,7 +593,7 @@ public class SideMenu
                 if (!mDidDrag) {
                     // A plain tap toggles the menu.
                     toggle();
-                } else if (mOffset > -mPanelWidth / 2f) {
+                } else if (mOffset < mPanelWidth / 2f) {
                     open();
                 } else {
                     close();
@@ -550,7 +618,7 @@ public class SideMenu
     private float openFraction()
     {
         // 0 when fully closed, 1 when fully open.
-        return 1f - (-mOffset / (float) mPanelWidth);
+        return 1f - (mOffset / (float) mPanelWidth);
     }
 
     public void open()
@@ -565,7 +633,7 @@ public class SideMenu
     public void close()
     {
         mOpen = false;
-        animateTo(-mPanelWidth);
+        animateTo(mPanelWidth);
         // Briefly re-afford the handle after the menu slides away.
         revealHandle();
     }

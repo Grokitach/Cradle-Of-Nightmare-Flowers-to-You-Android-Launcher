@@ -30,4 +30,6 @@ public class GamepadConfig
     public final Integer keycodeCTRL = KeyEvent.KEYCODE_CTRL_LEFT;
     public final Integer keycodeALT = KeyEvent.KEYCODE_ALT_LEFT;
     public final Integer keycodeSHIFT = KeyEvent.KEYCODE_SHIFT_LEFT;
+    // Soft reset: the game returns to the title on F9 (sent after a 1 s hold)
+    public final Integer keycodeF9 = KeyEvent.KEYCODE_F9;
 }

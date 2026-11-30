@@ -21,6 +21,7 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 ## Features
 
 - **Android Native** ARM64 engine (mkxp-z + Ruby 3.1 + OpenGL ES), 60 FPS on handhelds and phones, unlike the 10-20 FPS when using the Steam version through FEX.
+- **Port configuration menu** when swipping the right edge of the screen.
 - **Configurable text size to better fit small screens** (100 / 110 / 120 %) (`textscale.rb`): dialogue is re-flowed and
   word-wrapped to the message box so larger text is never cut off.
 - **Sharper picture**: 2× hi-res rendering + integer scaling; with an optional
@@ -65,12 +66,6 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 Alternative: copy `en_us` over USB to
 `Android/data/io.github.conport.launcher/files/mkxp-z/CradleOfNightmare`.
 
-**Side menu** (swipe from the left screen edge): change game folder,
-import/export saves, controller movement (D-pad + stick / D-pad / stick),
-CRT filter, text size, on-screen controls on/off, FPS counter, about & licenses.
-
-**Quick Skills**: open the Skills menu, open a skill list, highlight a skill,
-press **L2** or **R2** (press again to clear). On the map, the same trigger casts it.
 
 ## Build (developers)
 

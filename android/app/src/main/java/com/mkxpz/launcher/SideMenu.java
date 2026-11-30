@@ -140,6 +140,13 @@ public class SideMenu
         mOnEditLayoutListener = listener;
     }
 
+    private Runnable mOnControllerBindingsListener = () -> {};
+
+    public void setOnControllerBindingsListener(Runnable listener)
+    {
+        mOnControllerBindingsListener = listener;
+    }
+
     public interface OnPerformanceModeListener
     {
         void onPerformanceModeToggle(boolean enabled);
@@ -478,6 +485,20 @@ public class SideMenu
             mOnEditLayoutListener.run();
         });
         mContent.addView(editLayout);
+
+        // Physical controller: which button does what (gamepad/ControllerBindings).
+        Button padButtons = new Button(mContext);
+        padButtons.setText("Controller buttons");
+        padButtons.setAllCaps(false);
+        LinearLayout.LayoutParams padLp = new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        padLp.setMargins(0, dp(12), 0, 0);
+        padButtons.setLayoutParams(padLp);
+        padButtons.setOnClickListener(v -> {
+            close();
+            mOnControllerBindingsListener.run();
+        });
+        mContent.addView(padButtons);
 
         // Performance mode: lighter engine settings for slower GPUs (Mali).
         mPerfToggle = new Switch(mContext);

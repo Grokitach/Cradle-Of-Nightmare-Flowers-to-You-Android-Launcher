@@ -59,6 +59,7 @@ public class Gamepad
     private GamepadButton gpadBtnALT;
     private GamepadButton gpadBtnSHIFT;
     private GamepadButton gpadBtnF9;
+    private GamepadButton gpadBtnF10;
     private GamepadDPad gpadDPad;
     private boolean mJoystick = false;
 
@@ -105,6 +106,7 @@ public class Gamepad
         gpadBtnALT = layout.findViewById(R.id.button_ALT);
         gpadBtnSHIFT = layout.findViewById(R.id.button_SHIFT);
         gpadBtnF9 = layout.findViewById(R.id.button_F9);
+        gpadBtnF10 = layout.findViewById(R.id.button_F10);
 
         // Setup in-screen gamepad listeners
         mGamepadLayout.setOnTouchListener((view, motionEvent) -> false);
@@ -204,6 +206,8 @@ public class Gamepad
         setGamepadButtonKey(gpadBtnSHIFT, mGamepadConfig.keycodeSHIFT);
         setGamepadButtonKey(gpadBtnF9, mGamepadConfig.keycodeF9);
         gpadBtnF9.setForegroundText("RESET");
+        setGamepadButtonKey(gpadBtnF10, mGamepadConfig.keycodeF10);
+        gpadBtnF10.setForegroundText("SAVE");
     }
 
     /**
@@ -341,7 +345,7 @@ public class Gamepad
             { "X", gpadBtnX }, { "Y", gpadBtnY }, { "Z", gpadBtnZ },
             { "L", gpadBtnL }, { "R", gpadBtnR }, { "L2", gpadBtnL2 }, { "R2", gpadBtnR2 },
             { "CTRL", gpadBtnCTRL }, { "ALT", gpadBtnALT }, { "SHIFT", gpadBtnSHIFT },
-            { "F9", gpadBtnF9 },
+            { "F9", gpadBtnF9 }, { "F10", gpadBtnF10 },
         };
         int[] origin = new int[2];
         int[] loc = new int[2];
@@ -374,6 +378,15 @@ public class Gamepad
                 pos = new float[] {
                     mPrefs.getFloat(PREF_POS + e.getKey() + "_x", pos[0]),
                     mPrefs.getFloat(PREF_POS + e.getKey() + "_y", pos[1]) };
+            else if (e.getKey().equals("F10") && mPrefs != null
+                     && mPrefs.contains(PREF_POS + "F9_x") && mDefaults.get("F9") != null) {
+                // Layout saved before the SAVE button existed: keep it next to
+                // RESET, where it sits in the default layout.
+                float[] d9 = mDefaults.get("F9");
+                pos = new float[] {
+                    mPrefs.getFloat(PREF_POS + "F9_x", d9[0]) + pos[0] - d9[0],
+                    mPrefs.getFloat(PREF_POS + "F9_y", d9[1]) + pos[1] - d9[1] };
+            }
             placeCentre(e.getValue(), pos[0] * W, pos[1] * H);
         }
     }

@@ -213,6 +213,28 @@ index cd140ec..c39e88f 100644
      'minimal.vert',
      'simple.vert',
      'simpleColor.vert',
+diff --git a/src/display/bitmap.cpp b/src/display/bitmap.cpp
+index 8dc9e90..a91b2cb 100644
+--- a/src/display/bitmap.cpp
++++ b/src/display/bitmap.cpp
+@@ -353,7 +353,7 @@ struct BitmapPrivate
+             pixman_region32_t m_reg;
+             pixman_region32_init_rect(&m_reg, rect.x, rect.y, rect.w, rect.h);
+             
+-            pixman_region32_subtract(&tainted32, &m_reg, &tainted32);
++            pixman_region32_subtract(&tainted32, &tainted32, &m_reg);
+             
+             pixman_region32_fini(&m_reg);
+         }
+@@ -362,7 +362,7 @@ struct BitmapPrivate
+             pixman_region16_t m_reg;
+             pixman_region_init_rect(&m_reg, rect.x, rect.y, rect.w, rect.h);
+             
+-            pixman_region_subtract(&tainted, &m_reg, &tainted);
++            pixman_region_subtract(&tainted, &tainted, &m_reg);
+             
+             pixman_region_fini(&m_reg);
+         }
 diff --git a/src/display/gl/shader.cpp b/src/display/gl/shader.cpp
 index 4cd35b5..7581f77 100644
 --- a/src/display/gl/shader.cpp

@@ -25,6 +25,13 @@
 # 5. Battle status window: the game often refreshes it several times in the
 #    same frame; repeats within a frame are now drawn once, before the frame
 #    is shown.
+# 6. Save / load screen (script "【水镜】截图存档"): each slot's preview picture
+#    was rebuilt with ~36,000 set_pixel calls whenever it was first shown
+#    (seconds on a phone). It is now written as a small BMP file and loaded
+#    in one call; the picture is identical.
+# 7. Battle target window (heal / item on an ally): its gauges kept the
+#    values from the last time it was open and slid from there on every
+#    opening. They now start at the current values.
 #==============================================================================
 
 if defined?(Window_Variable)
@@ -255,6 +262,75 @@ if defined?(Window_BattleStatus)
       return unless @perf_refresh_pending
       @perf_refresh_pending = false
       perf_status_refresh unless disposed?
+    end
+  end
+end
+
+if defined?(DataManager) && DataManager.respond_to?(:array_to_bitmap)
+  module PerfPreview
+    DIR = "../port_cache"          # next to the game folder, not inside it
+    MOUNT = "port_cache"
+    FILE = "preview.bmp"
+
+    # The engine only finds files that existed when its path list was built,
+    # so the folder is mounted (and listed) once, with the file already in it.
+    def self.ready?
+      return @ready unless @ready.nil?
+      @ready = begin
+        unless File.directory?(DIR)
+          Dir.respond_to?(:lynn_mkdir) ? Dir.lynn_mkdir(DIR) : Dir.mkdir(DIR)
+        end
+        path = "#{DIR}/#{FILE}"
+        File.binwrite(path, bmp([[0]])) unless File.exist?(path)
+        System.mount(File.expand_path(DIR), MOUNT, true)
+        true
+      rescue StandardError
+        false
+      end
+    end
+
+    # 24-bit BMP from the save format: data[x][y] = 0xRRGGBB.
+    def self.bmp(data)
+      w = data.size
+      h = data[0].size
+      pad = "\0" * ((4 - (w * 3) % 4) % 4)
+      rows = []
+      (h - 1).downto(0) do |y|
+        row = []
+        data.each { |col| v = col[y]; row << (v & 255) << ((v >> 8) & 255) << ((v >> 16) & 255) }
+        rows << row.pack("C*") << pad
+      end
+      body = rows.join
+      ["BM", 54 + body.bytesize, 0, 0, 54, 40, w, h, 1, 24, 0, body.bytesize,
+       2835, 2835, 0, 0].pack("a2Vv2V V l<2 v2 V6") + body
+    end
+
+    def self.to_bitmap(data)
+      return nil unless ready?
+      File.binwrite("#{DIR}/#{FILE}", bmp(data))
+      b = Bitmap.new("#{MOUNT}/#{FILE}")
+      return b if b.width == data.size && b.height == data[0].size
+      b.dispose
+      nil
+    rescue StandardError
+      nil
+    end
+  end
+
+  class << DataManager
+    alias perf_array_to_bitmap array_to_bitmap
+    def array_to_bitmap(data)
+      return unless data
+      PerfPreview.to_bitmap(data) || perf_array_to_bitmap(data)
+    end
+  end
+end
+
+if defined?(Window_BattleActor) && defined?(Special_Gauge)
+  class Window_BattleActor
+    def refresh
+      @gauges = nil   # new gauges start at the current values (no slide)
+      super
     end
   end
 end

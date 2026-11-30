@@ -44,6 +44,8 @@ import java.util.regex.Pattern;
 import org.libsdl.app.SDLActivity;
 import com.mkxpz.gamepad.Gamepad;
 import com.mkxpz.gamepad.GamepadConfig;
+import com.mkxpz.gamepad.ControllerBindings;
+import com.mkxpz.gamepad.ControllerBindingsDialog;
 import com.mkxpz.launcher.SideMenu;
 import com.mkxpz.launcher.ArchiveExtractor;
 import com.mkxpz.launcher.GameImporter;
@@ -328,7 +330,8 @@ public class MainActivity extends SDLActivity
             .put(new File(portDir(), "textscale.rb").getAbsolutePath())
             .put(new File(portDir(), "perf.rb").getAbsolutePath())
             .put(new File(portDir(), "titlever.rb").getAbsolutePath())
-            .put(new File(portDir(), "mapedge.rb").getAbsolutePath()));
+            .put(new File(portDir(), "mapedge.rb").getAbsolutePath())
+            .put(new File(portDir(), "quicksave.rb").getAbsolutePath()));
         // Live MIDI playback through FluidSynth.
         c.put("midiSoundFont", soundFontFile().getAbsolutePath());
         c.put("midiChorus", true);
@@ -508,6 +511,12 @@ public class MainActivity extends SDLActivity
         GAME_PATH = GAME_PATH_DEFAULT;
 
         mMainHandler = new Handler(getMainLooper());
+        mControllerBindings = new ControllerBindings(
+            getSharedPreferences(PREFS_NAME, MODE_PRIVATE), mMainHandler,
+            new ControllerBindings.KeySink() {
+                public void keyDown(int k) { SDLActivity.onNativeKeyDown(k); }
+                public void keyUp(int k) { SDLActivity.onNativeKeyUp(k); }
+            });
 
         mStorageManager = (StorageManager) getSystemService(STORAGE_SERVICE);
         mVibrator = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
@@ -592,6 +601,7 @@ public class MainActivity extends SDLActivity
         mSideMenu.setTouchControlsEnabled(mTouchControlsEnabled);
         mSideMenu.setOnTouchControlsToggleListener(this::setTouchControlsEnabled);
         mSideMenu.setOnEditLayoutListener(this::editPadLayout);
+        mSideMenu.setOnControllerBindingsListener(this::showControllerBindings);
         if (!BuildConfig.BUNDLED_GAME) {
             mSideMenu.setPerformanceMode(performanceMode(), performanceInfo());
             mSideMenu.setOnPerformanceModeListener(this::setPerformanceMode);
@@ -825,28 +835,20 @@ public class MainActivity extends SDLActivity
         // Physical controller D-pad buttons go through the movement setting.
         boolean controllerKey = isFromController(evt.getDevice())
             || (evt.getSource() & android.view.InputDevice.SOURCE_GAMEPAD) == android.view.InputDevice.SOURCE_GAMEPAD;
-        // Controller triggers as buttons (L2/R2) -> quick-skill keys F7/F8.
-        if (controllerKey && (evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L2
-                              || evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R2)) {
-            int t = evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L2 ? 0 : 1;
-            if (evt.getAction() == KeyEvent.ACTION_DOWN)
-                mTrigKey[t] = true;
-            else if (evt.getAction() == KeyEvent.ACTION_UP)
-                mTrigKey[t] = false;
-            applyTriggers();
-            return true;
-        }
-
-        // L1 + R1 held together for a second -> F9 (soft reset). They still reach the game.
-        if (controllerKey)
-            trackShoulders(evt);
-
-        // Controller Y -> CTRL (text skip and battle speed-up in the game).
-        if (controllerKey && evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_Y) {
-            if (evt.getAction() == KeyEvent.ACTION_DOWN && evt.getRepeatCount() == 0)
-                SDLActivity.onNativeKeyDown(KeyEvent.KEYCODE_CTRL_LEFT);
-            else if (evt.getAction() == KeyEvent.ACTION_UP)
-                SDLActivity.onNativeKeyUp(KeyEvent.KEYCODE_CTRL_LEFT);
+        // Controller buttons (not directions) -> game actions, as set up in
+        // side menu -> Controller buttons (gamepad/ControllerBindings.java).
+        if (controllerKey && ControllerBindings.isBindable(evt.getKeyCode())) {
+            int code = evt.getKeyCode();
+            boolean down = evt.getAction() == KeyEvent.ACTION_DOWN;
+            if (code == KeyEvent.KEYCODE_BUTTON_L2 || code == KeyEvent.KEYCODE_BUTTON_R2) {
+                // Triggers can also arrive as axes; both are merged in applyTriggers.
+                mTrigKey[code == KeyEvent.KEYCODE_BUTTON_L2 ? 0 : 1] = down;
+                applyTriggers();
+            } else if (down && evt.getRepeatCount() == 0) {
+                mControllerBindings.onButton(code, true);
+            } else if (evt.getAction() == KeyEvent.ACTION_UP) {
+                mControllerBindings.onButton(code, false);
+            }
             return true;
         }
 
@@ -976,22 +978,28 @@ public class MainActivity extends SDLActivity
         }
     }
 
-    // L2/R2 -> F7/F8 (quick skills, see assets/port/quickskills.rb)
-    private static final int[] TRIGGER_KEYS = { KeyEvent.KEYCODE_F7, KeyEvent.KEYCODE_F8 };
+    private ControllerBindings mControllerBindings;
+
+    private void showControllerBindings()
+    {
+        mControllerBindings.releaseAll();
+        new ControllerBindingsDialog(this, mControllerBindings).show();
+    }
+
+    // Triggers reported as buttons and/or as analog axes, merged into one
+    // L2 / R2 button for the controller bindings.
+    private static final int[] TRIGGER_BUTTONS = { KeyEvent.KEYCODE_BUTTON_L2, KeyEvent.KEYCODE_BUTTON_R2 };
     private final boolean[] mTrigKey = new boolean[2];   // triggers reported as buttons
     private final boolean[] mTrigAxis = new boolean[2];  // triggers reported as axes
-    private final boolean[] mTrigDown = new boolean[2];  // what the engine currently sees
+    private final boolean[] mTrigPhys = new boolean[2];  // merged state given to the bindings
 
     private void applyTriggers()
     {
         for (int i = 0; i < 2; i++) {
-            boolean want = mTrigKey[i] || mTrigAxis[i];
-            if (want != mTrigDown[i]) {
-                mTrigDown[i] = want;
-                if (want)
-                    SDLActivity.onNativeKeyDown(TRIGGER_KEYS[i]);
-                else
-                    SDLActivity.onNativeKeyUp(TRIGGER_KEYS[i]);
+            boolean phys = mTrigKey[i] || mTrigAxis[i];
+            if (phys != mTrigPhys[i]) {
+                mTrigPhys[i] = phys;
+                mControllerBindings.onButton(TRIGGER_BUTTONS[i], phys);
             }
         }
     }
@@ -1001,6 +1009,7 @@ public class MainActivity extends SDLActivity
         java.util.Arrays.fill(mTrigKey, false);
         java.util.Arrays.fill(mTrigAxis, false);
         applyTriggers();
+        mControllerBindings.releaseAll();
         java.util.Arrays.fill(mHatDir, false);
         java.util.Arrays.fill(mKeyDir, false);
         java.util.Arrays.fill(mStickDir, false);
@@ -1157,14 +1166,12 @@ public class MainActivity extends SDLActivity
 
     // ---------------------------------------------------------------------
     // Soft reset: the game itself returns to the title screen on F9. Holding
-    // the on-screen RESET button or L1 + R1 for a second sends a short F9
-    // press, so a stray tap does not lose unsaved progress.
+    // the on-screen RESET button for a second sends a short F9 press, so a stray
+    // tap does not lose unsaved progress (controller: see ControllerBindings).
     // ---------------------------------------------------------------------
 
     private static final int RESET_HOLD_MS = 1000;
-    private final boolean[] mShoulder = new boolean[2];
     private boolean mResetPad = false;
-    private boolean mResetShoulders = false;
     private boolean mResetPending = false;
     private final Runnable mResetFire = () -> {
         mResetPending = false;
@@ -1174,30 +1181,13 @@ public class MainActivity extends SDLActivity
 
     private void applyResetHold()
     {
-        boolean want = mResetPad || mResetShoulders;
+        boolean want = mResetPad;
         if (want && !mResetPending) {
             mResetPending = true;
             mMainHandler.postDelayed(mResetFire, RESET_HOLD_MS);
         } else if (!want && mResetPending) {
             mResetPending = false;
             mMainHandler.removeCallbacks(mResetFire);
-        }
-    }
-
-    private void trackShoulders(KeyEvent evt)
-    {
-        int i = evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_L1 ? 0
-              : evt.getKeyCode() == KeyEvent.KEYCODE_BUTTON_R1 ? 1 : -1;
-        if (i < 0)
-            return;
-        if (evt.getAction() == KeyEvent.ACTION_DOWN)
-            mShoulder[i] = true;
-        else if (evt.getAction() == KeyEvent.ACTION_UP)
-            mShoulder[i] = false;
-        boolean want = mShoulder[0] && mShoulder[1];
-        if (want != mResetShoulders) {
-            mResetShoulders = want;
-            applyResetHold();
         }
     }
 

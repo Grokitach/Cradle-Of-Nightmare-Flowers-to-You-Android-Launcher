@@ -5,6 +5,7 @@
 ## Cradle of Nightmare: Flowers to You – Unofficial Android Native Port
  ![GitHub Release](https://img.shields.io/github/v/release/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher)
  ![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/Grokitach/Cradle-Of-Nightmare-Flowers-to-You-Android-Launcher/total)
+ ![Game Version](https://img.shields.io/badge/game_version-3.2.0_English-black)
 
 Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 (PC, RPG Maker VX Ace), running natively on the open-source
@@ -25,25 +26,18 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 - **Configurable text size to better fit small screens** (100 / 110 / 120 %) (`textscale.rb`): dialogue is re-flowed and
   word-wrapped to the message box so larger text is never cut off.
 - **Sharper picture**: 2× hi-res rendering + integer scaling; with an optional
-  **performance mode** (off by default, suggested on Mali GPUs) renders at 1× and less 
+  performance mode (off by default, suggested on Mali GPUs) renders at 1× and less 
   rich MIDI soundbank.
-- **Physical controllers support** with the choice between D-pad and/or left stick to move the character.
+- **Physical controllers support** with the choice between D-pad and/or left stick to move the character, and fully configurable bindings (side menu, `gamepad/ControllerBindings.java`).
 - **Configurable on-screen pad**, which can be turned off, showing only the buttons the game uses alongside a virtual D-pad or joystick, your choice.
-- **Performance fixes** (`perf.rb`): on maps, the game's variable HUD no
-  longer redraws a full-screen bitmap every frame while hidden, and the
-  lighting script skips needless copies and off-screen lights (about a third
-  less per-frame script time on a 100-event map). In battle, the sliding
-  HP/MP/TP gauges draw their slanted ends by rows instead of pixel by pixel
-  and skip unchanged frames, the battle log only redraws new lines (plain
-  text in one call instead of one per character), and repeated status window
-  refreshes within one frame are merged (worst battle frames ~270 → ~90 ms on an Android emulator running on PC).
-- **Map edges fix compared to JoiPlay** (`mapedge.rb`): the 667×487 screen is not a whole number of
-  tiles, so at a map's right/bottom edge (and on maps smaller than the
-  screen) the tilemap showed tiles repeated from the other side of the map;
-  that area is now black on non-looping maps.
 - **Quick Skills** (`quickskills.rb`): assign a skill to L2 / R2 in the Skill
   menu, then cast it on the map with the trigger — controller triggers and
-  on-screen L2 / R2 buttons
+  on-screen L2 / R2 buttons.
+- **Quick save** (`quicksave.rb`): the on-screen SAVE button, or L2 + R2 held
+  together for a second on a controller, saves to the first slot (Memory 1)
+  from the map, the same way the Save menu does; it is refused (with a
+  notice) during events, messages or where the game disables saving, and the
+  previous Memory 1 file is restored if saving fails.
 - **Soft reset**: hold for 1 second the on-screen RESET button, or L1 + R1 on a controller,
    to return to the title screen.
 - **Optional CRT filters** (side menu slider): None, NES Mini, Potato warm,
@@ -51,6 +45,20 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
   inspired by the libretro presets of the same names.
 - Live MIDI music through FluidSynth with the rich GeneralUser GS soundfont.
 - **Saves Import/Export** between PC and Android.
+- **Performance fixes** (`perf.rb`): on maps, the game's variable HUD no
+  longer redraws a full-screen bitmap every frame while hidden, and the
+  lighting script skips needless copies and off-screen lights (about a third
+  less per-frame script time on a 100-event map). In battle, the sliding
+  HP/MP/TP gauges draw their slanted ends by rows instead of pixel by pixel
+  and skip unchanged frames, the battle log only redraws new lines (plain
+  text in one call instead of one per character), and repeated status window
+  refreshes within one frame are merged (worst battle frames ~270 → ~90 ms on an Android emulator running on PC). The battle target window no longer slides its
+  gauges from stale values when opened. The save/load screen builds slot preview pictures from a
+  small BMP file instead of ~36,000 `set_pixel` calls (2.2 s → ~70 ms per slot).
+- **Map edges fix compared to JoiPlay** (`mapedge.rb`): the 667×487 screen is not a whole number of
+  tiles, so at a map's right/bottom edge (and on maps smaller than the
+  screen) the tilemap showed tiles repeated from the other side of the map;
+  that area is now black on non-looping maps.
 
 ## Install (players)
 

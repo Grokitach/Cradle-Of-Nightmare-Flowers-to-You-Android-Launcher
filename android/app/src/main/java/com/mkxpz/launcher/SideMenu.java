@@ -133,6 +133,75 @@ public class SideMenu
             mTextLabel.setText("Text size: " + mTextScale + " %");
     }
 
+    // Atmosphere mods: darkness outside the light / fog (port/atmosphere.rb).
+    public interface OnAtmosphereChangeListener
+    {
+        void onAtmosphereChange(int dark, int fog);
+    }
+
+    private static final String[] DARK_LABELS = { "Off (original)", "Light", "Dark", "Very dark" };
+    private static final String[] FOG_LABELS = { "Off (original)", "Light", "Thick", "Very thick" };
+    private TextView mDarkLabel;
+    private TextView mFogLabel;
+    private android.widget.SeekBar mDarkSeek;
+    private android.widget.SeekBar mFogSeek;
+    private int mAtmoDark = 0;
+    private int mAtmoFog = 0;
+    private OnAtmosphereChangeListener mOnAtmosphereChangeListener = (dark, fog) -> {};
+
+    public void setOnAtmosphereChangeListener(OnAtmosphereChangeListener listener)
+    {
+        mOnAtmosphereChangeListener = listener;
+    }
+
+    public void setAtmosphere(int dark, int fog)
+    {
+        mAtmoDark = (dark >= 0 && dark < DARK_LABELS.length) ? dark : 0;
+        mAtmoFog = (fog >= 0 && fog < FOG_LABELS.length) ? fog : 0;
+        if (mDarkSeek != null && mDarkSeek.getProgress() != mAtmoDark)
+            mDarkSeek.setProgress(mAtmoDark);
+        if (mFogSeek != null && mFogSeek.getProgress() != mAtmoFog)
+            mFogSeek.setProgress(mAtmoFog);
+        updateAtmosphereLabels();
+    }
+
+    private void updateAtmosphereLabels()
+    {
+        if (mDarkLabel != null)
+            mDarkLabel.setText("Darkness outside the light: " + DARK_LABELS[mAtmoDark]);
+        if (mFogLabel != null)
+            mFogLabel.setText("Fog: " + FOG_LABELS[mAtmoFog]);
+    }
+
+    private android.widget.SeekBar addLevelSlider(TextView label, int max, boolean dark)
+    {
+        label.setTextColor(Color.WHITE);
+        label.setTextSize(14f);
+        label.setPadding(0, dp(16), 0, 0);
+        mContent.addView(label);
+        android.widget.SeekBar seek = new android.widget.SeekBar(mContext);
+        seek.setMax(max);
+        seek.setPadding(dp(8), dp(12), dp(8), dp(12));
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override
+            public void onProgressChanged(android.widget.SeekBar seekBar, int progress, boolean fromUser)
+            {
+                if (dark)
+                    mAtmoDark = progress;
+                else
+                    mAtmoFog = progress;
+                updateAtmosphereLabels();
+                if (fromUser)
+                    mOnAtmosphereChangeListener.onAtmosphereChange(mAtmoDark, mAtmoFog);
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar seekBar) {}
+            @Override public void onStopTrackingTouch(android.widget.SeekBar seekBar) {}
+        });
+        mContent.addView(seek, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        return seek;
+    }
+
     private Runnable mOnEditLayoutListener = () -> {};
 
     public void setOnEditLayoutListener(Runnable listener)
@@ -459,6 +528,19 @@ public class SideMenu
             mTextSeek.setVisibility(View.GONE);
         }
         setTextScale(mTextScale);
+
+        // Darkness outside the light / fog: 4-position sliders (public build).
+        mDarkLabel = new TextView(mContext);
+        mDarkSeek = addLevelSlider(mDarkLabel, DARK_LABELS.length - 1, true);
+        mFogLabel = new TextView(mContext);
+        mFogSeek = addLevelSlider(mFogLabel, FOG_LABELS.length - 1, false);
+        if (com.mkxpz.BuildConfig.BUNDLED_GAME) {
+            mDarkLabel.setVisibility(View.GONE);
+            mDarkSeek.setVisibility(View.GONE);
+            mFogLabel.setVisibility(View.GONE);
+            mFogSeek.setVisibility(View.GONE);
+        }
+        setAtmosphere(mAtmoDark, mAtmoFog);
 
         mTouchControlsToggle = new Switch(mContext);
         mTouchControlsToggle.setText(R.string.show_touch_controls);

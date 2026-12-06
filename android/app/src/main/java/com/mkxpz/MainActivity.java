@@ -331,7 +331,8 @@ public class MainActivity extends SDLActivity
             .put(new File(portDir(), "perf.rb").getAbsolutePath())
             .put(new File(portDir(), "titlever.rb").getAbsolutePath())
             .put(new File(portDir(), "mapedge.rb").getAbsolutePath())
-            .put(new File(portDir(), "quicksave.rb").getAbsolutePath()));
+            .put(new File(portDir(), "quicksave.rb").getAbsolutePath())
+            .put(new File(portDir(), "atmosphere.rb").getAbsolutePath()));
         // Live MIDI playback through FluidSynth.
         c.put("midiSoundFont", soundFontFile().getAbsolutePath());
         c.put("midiChorus", true);
@@ -615,6 +616,11 @@ public class MainActivity extends SDLActivity
         writeTextScale();
         mSideMenu.setTextScale(mTextScale);
         mSideMenu.setOnTextScaleChangeListener(this::setTextScale);
+        mAtmoDark = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt(PREFS_ATMO_DARK, 0);
+        mAtmoFog = getSharedPreferences(PREFS_NAME, MODE_PRIVATE).getInt(PREFS_ATMO_FOG, 0);
+        writeAtmosphere();
+        mSideMenu.setAtmosphere(mAtmoDark, mAtmoFog);
+        mSideMenu.setOnAtmosphereChangeListener(this::setAtmosphere);
         if (!BuildConfig.BUNDLED_GAME) {
             mSideMenu.setOnLoadArchiveListener(this::pickGameFolder);
             mSideMenu.setOnAboutListener(this::showAbout);
@@ -910,6 +916,36 @@ public class MainActivity extends SDLActivity
             .putInt(PREFS_TEXT_SCALE, percent)
             .apply();
         writeTextScale();
+    }
+
+    // Darkness / fog mods (public build, read live by assets/port/atmosphere.rb)
+    private static final String PREFS_ATMO_DARK = "atmo_dark";
+    private static final String PREFS_ATMO_FOG = "atmo_fog";
+    private int mAtmoDark = 0;
+    private int mAtmoFog = 0;
+
+    private void writeAtmosphere()
+    {
+        try {
+            File f = new File(new File(GAME_PATH).getParentFile(), "atmosphere.txt");
+            java.io.FileOutputStream out = new java.io.FileOutputStream(f);
+            out.write(("dark=" + mAtmoDark + "\nfog=" + mAtmoFog + "\n").getBytes());
+            out.close();
+        } catch (Exception e) {
+            Log.w("mkxp-z", "Could not write atmosphere settings: " + e);
+        }
+    }
+
+    private void setAtmosphere(int dark, int fog)
+    {
+        mAtmoDark = dark;
+        mAtmoFog = fog;
+        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+            .edit()
+            .putInt(PREFS_ATMO_DARK, dark)
+            .putInt(PREFS_ATMO_FOG, fog)
+            .apply();
+        writeAtmosphere();
     }
 
     private void setCrtShader(int mode)

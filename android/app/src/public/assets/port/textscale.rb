@@ -16,6 +16,8 @@
 #   - tutorial boxes (scrolling text) and item / skill descriptions are
 #     word-wrapped too; a description that would not fit its 4-line box at
 #     the larger size is drawn at the original size.
+#   - the level ("ALOL") keeps its original layout, so the number does not
+#     run under the HP / MP bars in the menu and skill screens.
 #==============================================================================
 module TextScale
   BASE = Font.default_size
@@ -168,5 +170,44 @@ class Window_Message
       end
     end
     text_scale_process_character(c, text, pos)
+  end
+end
+
+# The limit-break script (242) sizes the level box from the text width
+# ("ALOL 300"), so at a larger font the right-aligned number moves right and
+# ends up under the HP / MP bars (main menu and skill screen, which put them
+# 120 px to the right). Lay it out with the original font size instead: the
+# number ends where it did at 100 %.
+if defined?(YEA::LIMIT) && Window_Base.method_defined?(:draw_actor_level)
+  class Window_Base
+    def text_scale_level_layout
+      size = contents.font.size
+      contents.font.size = TextScale::BASE
+      dw = text_size(Vocab::level_a + YEA::LIMIT::LEVEL_MAX.to_s).width
+      cx = text_size(Vocab::level_a).width
+      contents.font.size = size
+      [dw, cx]
+    end
+
+    alias text_scale_draw_actor_level draw_actor_level
+    def draw_actor_level(actor, dx, dy)
+      return text_scale_draw_actor_level(actor, dx, dy) unless TextScale.active?
+      dw, cx = text_scale_level_layout
+      change_color(system_color)
+      draw_text(dx, dy, dw, line_height, Vocab::level_a)
+      change_color(normal_color)
+      draw_text(dx + cx, dy, dw, line_height, actor.level.group, 2)
+    end
+  end
+
+  # The menu's EXP script (307) aliased the limit-break version directly.
+  if Window_MenuStatus.method_defined?(:draw_actor_level_easy_exp_info)
+    class Window_MenuStatus
+      alias text_scale_level_easy_exp draw_actor_level_easy_exp_info
+      def draw_actor_level_easy_exp_info(actor, x, y)
+        return text_scale_level_easy_exp(actor, x, y) unless TextScale.active?
+        Window_Base.instance_method(:draw_actor_level).bind(self).call(actor, x, y)
+      end
+    end
   end
 end

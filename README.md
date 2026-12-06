@@ -43,6 +43,7 @@ Unofficial English Android launcher for **Cradle of Nightmare: Flowers to You**
 - **Optional CRT filters** (side menu slider): None, NES Mini, Potato warm,
   Hyllian, Royale xm29plus — single-pass shaders written for this port,
   inspired by the libretro presets of the same names.
+- **Optional sliders for darker ambiant and thicker fog**.
 - Live MIDI music through FluidSynth with the rich GeneralUser GS soundfont.
 - **Saves Import/Export** between PC and Android.
 - **Performance fixes** (`perf.rb`): on maps, the game's variable HUD no
